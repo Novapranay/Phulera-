@@ -19,7 +19,8 @@ export function hash32(...parts: readonly (number | string)[]): number {
   return h >>> 0;
 }
 
-const FIRST_NAMES = new Map(VILLAGERS.map((v) => [v.id, v.name.split(' ')[0] as string]));
+/** What Phulera calls each person: Sachiv Ji, Pradhan Ji, Banrakas, Vidhayak Ji. */
+const FIRST_NAMES = new Map(VILLAGERS.map((v) => [v.id, v.nickname]));
 
 export function nameOf(id: string): string {
   return FIRST_NAMES.get(id) ?? id;
@@ -30,8 +31,8 @@ export function possessive(id: string): string {
 }
 
 /** Lowercase the first letter. For splicing a sentence into another. */
-const FIRST_NAME_SET = new Set(VILLAGERS.map((v) => v.name.split(' ')[0] as string));
-const PROPER_STARTS = new Set(['I', 'Phulera', 'Sachiv', 'Shiv', 'Panchayat', 'Gram', 'Sarpanch', 'Madam', 'Block', 'Chhote']);
+const FIRST_NAME_SET = new Set(VILLAGERS.flatMap((v) => [v.name.split(' ')[0] as string, v.nickname.split(' ')[0] as string]));
+const PROPER_STARTS = new Set(['I', 'Phulera', 'Sachiv', 'Pradhan', 'Vidhayak', 'Banrakas', 'Panchayat', 'Gram', 'Madam', 'Block', 'Bhabhi']);
 
 /** Lower-case the first letter so a sentence can follow a colon, but never a name or "I". */
 export function lowerFirst(text: string): string {
@@ -44,7 +45,7 @@ export function stripEndPunctuation(text: string): string {
   return text.replace(/[.!?]+$/, '');
 }
 
-/** "at the Chai Tapri", "at Kamla’s House" */
+/** "at the Chai Tapri", "at Prahlad’s House" */
 export function atPlace(placeId: string | null): string {
   if (!placeId) return 'on the road';
   const name = requirePlace(placeId).name;

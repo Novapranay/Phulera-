@@ -3,8 +3,8 @@ import type { VillagerId } from '../contracts/index.ts';
 /**
  * Who plays which part in the village's stories. The simulation reads these
  * instead of hard-coding names, so the cast can change without touching the engine.
- * Snapshot: the earlier setup from docs/game-design/GAME_BIBLE.md, where Manju Devi
- * is the elected Pradhan and Brij Bhushan is the Pradhan-pati behind her.
+ * Snapshot: the early-series setup, where Manju Devi is the elected Pradhan and
+ * Brij Bhushan is the Pradhan-pati behind her.
  */
 export const HEAD: VillagerId = 'manju_devi';
 export const PRADHAN_PATI: VillagerId = 'brij_bhushan';
@@ -22,6 +22,11 @@ export const SECRET_KEEPERS: readonly VillagerId[] = [HEAD, PRADHAN_PATI];
 export const WALL_THANKER: VillagerId = 'prahlad';
 /** The household voice who keeps asking about the leaking tap at home. */
 export const HOME_FIX_ASKER: VillagerId = 'khushboo';
+/** Where that tap is, and what it is called in conversation. */
+export const HOME_FIX_PLACE = 'vikas-house';
+export const HOME_FIX_JOB = 'the leaking tap at home';
+/** The quiet one who sees who went where, and writes it down. */
+export const WATCHER: VillagerId = 'madhav';
 /** Takes whatever rumour he hears at face value. */
 export const CREDULOUS: VillagerId = 'binod';
 

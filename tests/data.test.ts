@@ -3,6 +3,12 @@ import assert from 'node:assert/strict';
 import { VILLAGERS } from '../src/data/villagers.ts';
 import { PLACES, getPlace } from '../src/data/places.ts';
 import { createInitialRelationships } from '../src/data/relationships.ts';
+import { SEED_MEMORIES } from '../src/data/seedMemories.ts';
+import { RUMOR_SEEDS } from '../src/data/rumors.ts';
+import { DEBTS, STARTING_MONEY } from '../src/data/debts.ts';
+import {
+  CHALLENGER, CREDULOUS, FIXER, HEAD, HOME_FIX_ASKER, MLA, PRADHAN_PATI, SECRETARY, WALL_THANKER, WATCHER,
+} from '../src/data/roles.ts';
 
 test('there are exactly 12 villagers with unique ids', () => {
   assert.equal(VILLAGERS.length, 12);
@@ -31,12 +37,35 @@ test('relationships cover every ordered pair and stay in range', () => {
   }
 });
 
-test('the cast is the twelve villagers from the lore docs', () => {
+test('the cast is the twelve Panchayat-inspired villagers', () => {
   const names = VILLAGERS.map((v) => v.name).sort();
   assert.deepEqual(names, [
-    'Bhola Yadav', 'Chhotelal Gupta', 'Gopal Tiwari', 'Harish Shukla', 'Kamla Devi', 'Mahesh Patel',
-    'Meena Chauhan', 'Pintu Verma', 'Raghav Mishra', 'Ramesh Kushwaha', 'Savitri Pal', 'Sunita Sharma',
-  ]);
+    'Abhishek Tripathi', 'Binod', 'Brij Bhushan Dubey', 'Chandrakishore Singh', 'Khushboo', 'Kranti Devi',
+    'Madhav', 'Manju Devi', 'Prahlad Pandey', 'Rinki', 'Vikas', 'Bhushan',
+  ].sort());
+});
+
+test('seed data only names villagers and places that exist', () => {
+  const ids = new Set(VILLAGERS.map((v) => v.id));
+  const known = (id: string, where: string): void => assert.ok(ids.has(id), `${where}: unknown villager ${id}`);
+  for (const m of SEED_MEMORIES) {
+    known(m.villagerId, 'memory');
+    m.subjectIds.forEach((id) => known(id, 'memory subject'));
+    if (m.sourceId) known(m.sourceId, 'memory source');
+    if (m.placeId) assert.ok(getPlace(m.placeId), `memory place ${m.placeId}`);
+  }
+  for (const r of RUMOR_SEEDS) {
+    known(r.subjectId, r.code);
+    known(r.originId, r.code);
+    r.holders.forEach((h) => known(h.id, r.code));
+    assert.equal(r.ladder.length, r.truth.length, `${r.code} ladder and truth line up`);
+  }
+  for (const d of DEBTS) {
+    known(d.debtorId, 'debt');
+    known(d.creditorId, 'debt');
+  }
+  assert.deepEqual(Object.keys(STARTING_MONEY).sort(), [...ids].sort());
+  for (const id of [HEAD, PRADHAN_PATI, SECRETARY, FIXER, CHALLENGER, MLA, WALL_THANKER, HOME_FIX_ASKER, CREDULOUS, WATCHER]) known(id, 'role');
 });
 
 test('every schedule block points at a real place and covers a full day', () => {

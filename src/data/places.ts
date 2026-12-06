@@ -64,7 +64,7 @@ export const PLACES: readonly Place[] = [
   place('mla-kothi', 'house', 'MLA’s Kothi', { x: 800, y: 385, w: 70, h: 55 }, at(835, 374), [
     at(820, 380), at(852, 380), at(836, 390),
   ]),
-  place('banrakas-house', 'house', 'Banrakas House', { x: 100, y: 430, w: 130, h: 70 }, at(165, 426), [
+  place('banrakas-house', 'house', 'Banrakas’s House', { x: 100, y: 430, w: 130, h: 70 }, at(165, 426), [
     at(140, 420), at(190, 420), at(165, 414), at(210, 420),
   ]),
   place('madhav-house', 'house', 'Madhav’s House', { x: 240, y: 432, w: 70, h: 55 }, at(275, 426), [

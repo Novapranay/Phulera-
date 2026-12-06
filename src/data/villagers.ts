@@ -112,7 +112,7 @@ export const VILLAGERS: readonly VillagerProfile[] = [
   {
     id: 'manju_devi',
     name: 'Manju Devi',
-    nickname: 'Pradhan Madam',
+    nickname: 'Manju Devi',
     age: 50,
     occupation: 'pradhan',
     role: 'Pradhan',
@@ -139,7 +139,7 @@ export const VILLAGERS: readonly VillagerProfile[] = [
   },
   {
     id: 'vikas',
-    name: 'Vikas Shukla',
+    name: 'Vikas',
     nickname: 'Vikas',
     age: 29,
     occupation: 'office-assistant',
@@ -196,7 +196,7 @@ export const VILLAGERS: readonly VillagerProfile[] = [
   },
   {
     id: 'rinki',
-    name: 'Rinki Dubey',
+    name: 'Rinki',
     nickname: 'Rinki',
     age: 22,
     occupation: 'student',
@@ -224,7 +224,7 @@ export const VILLAGERS: readonly VillagerProfile[] = [
   },
   {
     id: 'bhushan',
-    name: 'Bhushan Sharma',
+    name: 'Bhushan',
     nickname: 'Banrakas',
     age: 45,
     occupation: 'politician',
@@ -252,7 +252,7 @@ export const VILLAGERS: readonly VillagerProfile[] = [
   {
     id: 'kranti_devi',
     name: 'Kranti Devi',
-    nickname: 'Kranti Ji',
+    nickname: 'Kranti Devi',
     age: 42,
     occupation: 'politician',
     role: 'Political Challenger',
@@ -335,7 +335,7 @@ export const VILLAGERS: readonly VillagerProfile[] = [
   {
     id: 'madhav',
     name: 'Madhav',
-    nickname: 'Jasoos',
+    nickname: 'Madhav',
     age: 40,
     occupation: 'observer',
     role: 'Local Watcher',
@@ -361,7 +361,7 @@ export const VILLAGERS: readonly VillagerProfile[] = [
   },
   {
     id: 'khushboo',
-    name: 'Khushboo Shukla',
+    name: 'Khushboo',
     nickname: 'Khushboo',
     age: 27,
     occupation: 'homemaker',

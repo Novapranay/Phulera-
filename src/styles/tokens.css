@@ -24,6 +24,11 @@
   --color-bad: #d9534a;
   --color-neutral: #b9a57a;
   --color-sky: #cfe6d2;
+  /* Road-sign yellow and sign ink, for the Phulera signboard in the top bar */
+  --color-sign: #f6c419;
+  --color-sign-deep: #e4ab0c;
+  --color-sign-ink: #141210;
+  --color-sign-post: #8d918f;
 
   /* Type: system fonts only, no downloads */
   --font-display: 'Palatino Linotype', 'Book Antiqua', Palatino, 'Nirmala UI', Georgia, serif;

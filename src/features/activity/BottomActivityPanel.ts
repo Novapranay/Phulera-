@@ -117,7 +117,7 @@ export function BottomActivityPanel(ui: UiStore): Component {
           if (shown.length === 0) {
             const text =
               state.activityTab === 'gossip'
-                ? 'No gossip yet. Give Ramesh a few minutes.'
+                ? 'No gossip yet. Give Binod a few minutes.'
                 : state.activityTab === 'highlights'
                   ? 'Quiet morning. Give the villagers a few minutes to cause trouble.'
                   : 'The village is just waking up.';

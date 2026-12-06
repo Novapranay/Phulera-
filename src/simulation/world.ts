@@ -36,11 +36,11 @@ export interface Internal {
   diaryDay: Record<VillagerId, number>;
   /** How much of the water-fund secret is out. 0..1. */
   exposure: number;
-  /** How hard the village is pressing Gopal about the hand pump. 0..1. */
+  /** How hard the village is pressing the fixer (Vikas) about the hand pump. 0..1. */
   pumpPressure: number;
   /** Minutes of rain since Day 1, for refilling the tank. */
   rainTicks: number;
-  /** Minutes Gopal has spent repairing the pump. */
+  /** Minutes the fixer has spent repairing the pump. */
   pumpWork: number;
   /** Day each pair last spawned a rumour, to stop spam. Key: "a|b". */
   rumorSpawnDay: Record<string, number>;
@@ -54,7 +54,10 @@ export interface Internal {
   lastRumorSweepDay: number;
   /** Money still owed. Shrinks as people pay. */
   debts: { debtorId: VillagerId; creditorId: VillagerId; amount: number }[];
-  /** Minutes Gopal has spent on Savitri's cooler. */
+  /**
+   * The household repair (Khushboo's leaking tap). Field names kept from an earlier cast so
+   * saves keep their shape. Minutes spent on it so far.
+   */
   coolerWork: number;
   /** How many times she has asked about it. */
   coolerAsks: number;
@@ -245,7 +248,7 @@ export const CALENDAR: readonly CalendarEntry[] = [
   { day: 20, minute: 960, title: 'Gram Sabha in the square', placeId: 'square' },
   { day: 22, minute: 1020, title: 'Utilization Certificate due', placeId: 'panchayat-bhavan' },
   { day: 23, minute: 450, title: 'School reopens', placeId: 'school' },
-  { day: 24, minute: 1020, title: 'Pintu’s form closes', placeId: null },
+  { day: 24, minute: 1020, title: 'Sachiv ji’s exam form closes', placeId: null },
 ];
 
 // ----------------------------------------------------------------- issues
@@ -255,12 +258,12 @@ export function initialIssues(): OpenIssue[] {
     {
       id: 'pump',
       title: 'Broken Hand Pump',
-      text: 'The hand pump at Pani Chowk lost its handle a week ago. Gopal said he would fix it tomorrow.',
+      text: 'The hand pump at Pani Chowk lost its handle a week ago. Vikas said the office would see to it tomorrow.',
       severity: 0.62,
       progress: 0,
       resolved: false,
       sinceDay: -8,
-      stakeholderIds: ['mahesh', 'savitri', 'kamla', 'gopal', 'raghav', 'harish'],
+      stakeholderIds: ['khushboo', 'prahlad', 'manju_devi', 'vikas', 'abhishek', 'kranti_devi'],
     },
     {
       id: 'pipeline',
@@ -270,7 +273,7 @@ export function initialIssues(): OpenIssue[] {
       progress: 0,
       resolved: false,
       sinceDay: -18,
-      stakeholderIds: ['mahesh', 'kamla', 'raghav', 'savitri', 'meena'],
+      stakeholderIds: ['khushboo', 'manju_devi', 'abhishek', 'prahlad', 'bhushan', 'rinki'],
     },
     {
       id: 'uc',
@@ -280,7 +283,7 @@ export function initialIssues(): OpenIssue[] {
       progress: 0.05,
       resolved: false,
       sinceDay: -30,
-      stakeholderIds: ['raghav', 'kamla'],
+      stakeholderIds: ['abhishek', 'manju_devi'],
     },
     {
       id: 'wall',
@@ -290,7 +293,7 @@ export function initialIssues(): OpenIssue[] {
       progress: 0.4,
       resolved: false,
       sinceDay: -5,
-      stakeholderIds: ['sunita', 'kamla', 'chhotelal', 'raghav'],
+      stakeholderIds: ['prahlad', 'manju_devi', 'brij_bhushan', 'abhishek'],
     },
   ];
 }

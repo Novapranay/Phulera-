@@ -6,6 +6,7 @@ import { atPlace, hash32, nameOf } from './util.ts';
 import { holderOf, valenceOf } from './rumors.ts';
 import { relOf, stateOf, type SimContext } from './world.ts';
 import { isRaining } from './weather.ts';
+import { FIXER, HEAD, HOME_FIX_ASKER, SECRETARY } from '../data/roles.ts';
 
 const MEETING_FROM = 15 * 60;
 const MEETING_TO = 17 * 60 + 30;
@@ -71,17 +72,17 @@ function socialErrand(ctx: SimContext, v: VillagerState, profile: VillagerProfil
 
   if (world.internal.lastIssueErrandDay[v.id] === world.day || v.worry < 0.4) return null;
   const pump = world.issues.find((i) => i.id === 'pump' && !i.resolved);
-  if (v.id !== 'gopal' && ((pump && pump.stakeholderIds.includes(v.id)) || (v.id === 'savitri' && !world.internal.coolerDone))) {
-    const gopal = stateOf(world, 'gopal');
-    if (gopal.activity !== 'sleeping') {
+  if (v.id !== FIXER && ((pump && pump.stakeholderIds.includes(v.id)) || (v.id === HOME_FIX_ASKER && !world.internal.coolerDone))) {
+    const fixer = stateOf(world, FIXER);
+    if (fixer.activity !== 'sleeping') {
       world.internal.lastIssueErrandDay[v.id] = world.day;
-      return { placeId: gopal.placeId ?? 'workshop', targetId: 'gopal', activity: 'idle', label: 'Going to ask Gopal about the repair', until: world.tick + 150, reason: 'repair' };
+      return { placeId: fixer.placeId ?? 'panchayat-bhavan', targetId: FIXER, activity: 'idle', label: `Going to ask ${nameOf(FIXER)} about the repair`, until: world.tick + 150, reason: 'repair' };
     }
   }
-  const official = v.id === 'raghav' ? 'kamla' : v.id === 'kamla' ? 'raghav' : hash32(v.id, world.day) % 2 === 0 ? 'raghav' : 'kamla';
+  const official = v.id === SECRETARY ? HEAD : v.id === HEAD ? SECRETARY : hash32(v.id, world.day) % 2 === 0 ? SECRETARY : HEAD;
   const open = world.issues.find((i) => !i.resolved && i.stakeholderIds.includes(v.id) && i.id !== 'wall');
   const target = stateOf(world, official);
-  if (open && target.activity !== 'sleeping' && v.id !== 'gopal') {
+  if (open && target.activity !== 'sleeping' && v.id !== FIXER) {
     world.internal.lastIssueErrandDay[v.id] = world.day;
     return { placeId: target.placeId ?? 'panchayat-bhavan', targetId: target.id, activity: 'idle', label: `Going to see ${nameOf(target.id)} about ${open.title.toLowerCase()}`, until: world.tick + 150, reason: 'issue' };
   }
@@ -101,8 +102,8 @@ function chooseDesire(ctx: SimContext, v: VillagerState, profile: VillagerProfil
   if (raining && desire.flex && (desire.placeId === 'square' || desire.placeId === 'pani-chowk' || desire.placeId === 'bus-stop')) {
     desire = { ...desire, placeId: 'chai-tapri', label: 'Sheltering from the rain at the tapri' };
   }
-  if (raining && desire.placeId === 'mahesh-farm' && desire.activity === 'working') {
-    desire = { ...desire, activity: 'idle', label: 'Waiting out the rain in the farmhouse' };
+  if (raining && desire.placeId === 'village-fields') {
+    desire = { ...desire, placeId: 'chai-tapri', label: 'Sheltering from the rain at the tapri' };
   }
 
   const errand = needErrand(ctx, v, profile, desire) ?? socialErrand(ctx, v, profile);
@@ -152,18 +153,16 @@ export function updateBehaviour(ctx: SimContext, v: VillagerState, profile: Vill
   v.doing = describe(desire, desire.placeId);
   v.bubble = desire.activity === 'sleeping' ? 'sleep' : null;
 
-  // Paid tea at the tapri, now and then.
-  if (desire.activity === 'eating' && v.placeId === 'chai-tapri' && v.id !== 'ramesh' && v.id !== 'pintu') {
+  // Paid tea at the tapri, now and then. The chaiwala is not one of the twelve, so the money simply leaves.
+  if (desire.activity === 'eating' && v.placeId === 'chai-tapri') {
     if (world.tick - (world.internal.paidTick[v.id] ?? -9999) > 240) {
       world.internal.paidTick[v.id] = world.tick;
-      const ramesh = stateOf(world, 'ramesh');
       const price = 10 + (hash32(v.id, world.tick) % 3) * 5;
-      if (ramesh.placeId === 'chai-tapri' && v.money >= price) {
+      if (v.money >= price) {
         v.money -= price;
-        ramesh.money += price;
         if (hash32(v.id, world.tick) % 3 === 0) ctx.emit('meal', `${nameOf(v.id)} has tea and a biscuit at the Chai Tapri (₹${price}).`, {
           placeId: 'chai-tapri',
-          participantIds: [v.id, 'ramesh'],
+          participantIds: [v.id],
           importance: 0.1,
         });
       }

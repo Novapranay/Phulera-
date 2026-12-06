@@ -85,6 +85,16 @@ const SEED_OPINIONS: Readonly<Record<string, string>> = {
   'mla_chandrakishore-bhushan': 'Loud. Loud can be useful, if somebody aims it.',
   'kranti_devi-bhushan': 'Loud in public, unsure in private. I would not change him.',
   'bhushan-kranti_devi': 'The only one who says what I am afraid to hear.',
+  'abhishek-brij_bhushan': 'Runs the Panchayat from the veranda and calls it helping.',
+  'brij_bhushan-abhishek': 'Clever boy. Needs to learn that a file is not the whole village.',
+  'abhishek-manju_devi': 'Signs slower than her husband would like, which is exactly right.',
+  'manju_devi-abhishek': 'Polite, educated, and counting the days. I am trying not to mind.',
+  'vikas-prahlad': 'Chacha says little. When he speaks, I put my phone down.',
+  'prahlad-vikas': 'Talks too much and works harder than he lets anyone see.',
+  'brij_bhushan-mla_chandrakishore': 'Comes for votes in a white car and leaves the road unfinished.',
+  'mla_chandrakishore-brij_bhushan': 'Thinks a moustache and a veranda make a man a leader.',
+  'binod-madhav': 'He writes things down. I just say them. Between us we know everything.',
+  'madhav-binod': 'Says it first and checks never. Very useful.',
 };
 
 /** Fallback sentence for pairs without an authored opinion. */

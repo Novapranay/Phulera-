@@ -122,11 +122,11 @@ test('ui store actions update shared state', () => {
   const ui = createUiStore();
   assert.equal(ui.getState().introOpen, true);
   ui.actions.dismissIntro();
-  ui.actions.selectVillager('raghav');
+  ui.actions.selectVillager('abhishek');
   ui.actions.togglePause();
   ui.actions.setSpeed(4);
   const s = ui.getState();
-  assert.deepEqual([s.introOpen, s.selectedVillagerId, s.paused, s.speed], [false, 'raghav', true, 4]);
+  assert.deepEqual([s.introOpen, s.selectedVillagerId, s.paused, s.speed], [false, 'abhishek', true, 4]);
 });
 
 test('two simulations in one process give identical histories', () => {
@@ -210,7 +210,7 @@ test('serialized state is plain JSON', () => {
 
 test('lowerFirst keeps names and "I" capitalised inside quoted rumours', async () => {
   const { lowerFirst } = await import('../src/simulation/util.ts');
-  assert.equal(lowerFirst('Sunita Madam is getting married'), 'Sunita Madam is getting married');
+  assert.equal(lowerFirst('Rinki is getting married'), 'Rinki is getting married');
   assert.equal(lowerFirst('I saw it'), 'I saw it');
   assert.equal(lowerFirst('The tank is dry'), 'the tank is dry');
 });

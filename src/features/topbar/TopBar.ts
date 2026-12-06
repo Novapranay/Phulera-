@@ -18,13 +18,13 @@ export interface TopBarActions {
   restart(): void;
 }
 
-/** Brand plaque, clock, weather, and the play controls. */
+/** Yellow road-sign brand board, clock, weather, and the play controls. */
 export function TopBar(ui: UiStore, actions: TopBarActions): Component {
   const brand = h(
     'div',
     { class: 'brand' },
     h('h1', { class: 'brand__name' }, 'Phulera'),
-    h('p', { class: 'brand__tag' }, icon('leaf', 14), 'A Living Village'),
+    h('p', { class: 'brand__tag' }, 'ग्राम पंचायत', icon('leaf', 12), 'A Living Village'),
   );
 
   const clockIcon = h('span', { class: 'clock-card__icon' });

@@ -27,7 +27,13 @@ Needs Node 22.18+ (tests run `.ts` files directly). Before opening a PR: `npm ru
 4. Developer 2 can build and test the whole simulation without a browser. Developer 1 can build UI against the current snapshot, which already has villagers, relationships and a clock.
 5. Keep the app runnable on every commit.
 
+## Where things stand
+
+The whole loop works end to end: twelve villagers from the lore docs follow weekday schedules, walk the roads, talk, trade, argue, make up, spread mutating rumours, write diaries from real memories, and face the Day 20 Gram Sabha. The UI matches the mockup (roster, map, profile with Overview / Relationships / Diary / Memories, event feed, issue card).
+
 ## Next steps
 
-- **Developer 2:** movement and routines, needs decay, conversations, relationship changes, memories, rumors, diary generation, Panchayat incidents. Each must emit `SimEvent`s so the UI feeds fill in.
-- **Developer 1:** walking animation between places, speech bubbles, villager hover cards, sound-free polish (weather, smoke from the chai tapri), mobile layout.
+- Tune pacing and conversation variety by watching a few full runs at 4x.
+- Add more rumour seeds and authored backstory memories from `docs/game-design/`.
+- Mobile layout (the roster currently hides under 1040px with no replacement).
+- Optional: sound-free polish such as more weather moods and ambient animals.

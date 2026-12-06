@@ -3,18 +3,18 @@ import { BottomActivityPanel } from '../features/activity/BottomActivityPanel.ts
 import { IntroOverlay } from '../features/overlays/IntroOverlay.ts';
 import { RightSidebar } from '../features/profile/RightSidebar.ts';
 import { LeftSidebar } from '../features/sidebar/LeftSidebar.ts';
-import { TopBar } from '../features/topbar/TopBar.ts';
+import { TopBar, type TopBarActions } from '../features/topbar/TopBar.ts';
 import { VillageViewport } from '../features/village/VillageViewport.ts';
 import { h, type Component, type ViewContext } from '../lib/dom.ts';
 import type { UiStore } from '../store/uiStore.ts';
 
 /** Arranges the main panels. It coordinates its children and owns no logic of its own. */
-export function GameLayout(engine: SimulationEngine, ui: UiStore): Component {
+export function GameLayout(engine: SimulationEngine, ui: UiStore, actions: TopBarActions): Component {
   const children: Component[] = [
-    TopBar(ui),
+    TopBar(ui, actions),
     LeftSidebar(ui),
     VillageViewport(engine, ui),
-    RightSidebar(),
+    RightSidebar(ui),
     BottomActivityPanel(ui),
     IntroOverlay(ui),
   ];

@@ -1,340 +1,423 @@
-import type { Place, VillagerId, VillageRenderer, WorldSnapshot } from '../../../contracts/index.ts';
-import { PLACES, ROADS, WORLD } from '../../../data/places.ts';
+import type { VillagerId, VillageRenderer, WorldSnapshot } from '../../../contracts/index.ts';
+import { PLACES, WORLD } from '../../../data/places.ts';
 import { VILLAGERS } from '../../../data/villagers.ts';
-import { createRng } from '../../../lib/rng.ts';
-import { daylight } from './daylight.ts';
+import { multiplyColor, daylight } from './daylight.ts';
+import { drawBubble, drawPerson, drawTag } from './figure.ts';
+import { buildScene, type Scene } from './scene.ts';
 
 export interface RendererSource {
   getSnapshot(): WorldSnapshot;
   getSelectedId(): VillagerId | null;
+  getHoverId(): VillagerId | null;
 }
 
-const COLORS = {
-  grass: '#9cc46b',
-  grassDark: '#86b056',
-  road: '#d9bd8b',
-  roadEdge: '#c4a572',
-  wall: '#f0dcb4',
-  wallShade: '#d9c08e',
-  roofHouse: '#b5533a',
-  roofBhavan: '#a2402c',
-  field: '#c9a456',
-  fieldRow: '#a98a3f',
-  crop: '#6f9a3c',
-  water: '#4aa3c7',
-  tree: '#4f8a3f',
-  treeDark: '#3d6e31',
-  trunk: '#6b4a2b',
-  ink: '#3a2a1c',
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 3;
+/** World units a person stands tall, roughly. */
+const PERSON_SCALE = 1.25;
+const STATIC_RESOLUTION = 2.6;
+
+/** Short label shown over each place. */
+const LABELS: Record<string, { text: string; dx: number; dy: number }> = {
+  'panchayat-bhavan': { text: 'Panchayat Bhavan', dx: 0, dy: 62 },
+  'kamla-house': { text: 'Kamla’s House', dx: 0, dy: 64 },
+  school: { text: 'Primary School', dx: 0, dy: 70 },
+  'pani-chowk': { text: 'Water Tank', dx: -10, dy: 74 },
+  'harish-house': { text: 'Harish’s House', dx: 0, dy: 64 },
+  square: { text: 'Village Square', dx: 0, dy: 112 },
+  kirana: { text: 'Kirana Store', dx: 0, dy: 64 },
+  'chai-tapri': { text: 'Chai Tapri', dx: 0, dy: 60 },
+  'tailor-shop': { text: 'Tailor Shop', dx: 0, dy: 64 },
+  workshop: { text: 'Workshop', dx: 0, dy: 64 },
+  'bus-stop': { text: 'Bus Stop', dx: 0, dy: 50 },
+  'bhola-house': { text: 'Bhola’s House', dx: 0, dy: 70 },
+  dairy: { text: 'Dairy', dx: 0, dy: 66 },
+  'mahesh-farm': { text: 'Mahesh’s Farm', dx: 0, dy: 112 },
 };
 
-interface Tree {
+const PROFILE_BY_ID = new Map(VILLAGERS.map((v, i) => [v.id, { profile: v, index: i }]));
+
+interface Shown {
   x: number;
   y: number;
-  r: number;
-}
-
-/** Place trees deterministically in open ground, never on buildings or roads. */
-function scatterTrees(count: number): Tree[] {
-  const rng = createRng(20261114);
-  const trees: Tree[] = [];
-  const blocked = (x: number, y: number, pad: number): boolean =>
-    PLACES.some((p) => x > p.x - pad && x < p.x + p.w + pad && y > p.y - pad && y < p.y + p.h + pad) ||
-    ROADS.some((r) => x > r.x - pad && x < r.x + r.w + pad && y > r.y - pad && y < r.y + r.h + pad);
-  let attempts = 0;
-  while (trees.length < count && attempts < 4000) {
-    attempts += 1;
-    const x = 12 + rng.next() * (WORLD.width - 24);
-    const y = 12 + rng.next() * (WORLD.height - 24);
-    if (blocked(x, y, 18)) continue;
-    trees.push({ x, y, r: 9 + rng.next() * 6 });
-  }
-  return trees.sort((a, b) => a.y - b.y);
 }
 
 export function createVillageRenderer(canvas: HTMLCanvasElement, source: RendererSource): VillageRenderer {
   const maybeCtx = canvas.getContext('2d');
   if (!maybeCtx) throw new Error('Canvas 2D is not available in this browser');
-  const ctx: CanvasRenderingContext2D = maybeCtx;
+  const g: CanvasRenderingContext2D = maybeCtx;
 
-  const trees = scatterTrees(46);
-  const colorById = new Map(VILLAGERS.map((v) => [v.id, v.color]));
-  const nameById = new Map(VILLAGERS.map((v) => [v.id, v.name]));
+  let width = 1;
+  let height = 1;
+  let dpr = 1;
+  let zoom = 1;
+  let cx = WORLD.width / 2;
+  let cy = WORLD.height / 2;
+  let scene: Scene | null = null;
+  let lastRender = performance.now();
+  const shown = new Map<VillagerId, Shown>();
+  const clock0 = performance.now();
 
-  // Screen mapping, recomputed on resize.
-  let scale = 1;
-  let offsetX = 0;
-  let offsetY = 0;
+  const baseScale = (): number => Math.min(width / WORLD.width, height / WORLD.height);
+  const scale = (): number => baseScale() * zoom;
 
-  const resize = (): void => {
-    const rect = canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.max(1, Math.round(rect.width * dpr));
-    canvas.height = Math.max(1, Math.round(rect.height * dpr));
-    scale = Math.min(rect.width / WORLD.width, rect.height / WORLD.height);
-    offsetX = (rect.width - WORLD.width * scale) / 2;
-    offsetY = (rect.height - WORLD.height * scale) / 2;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  };
-
-  // ---------------------------------------------------------------- drawing
-
-  const rect = (x: number, y: number, w: number, h: number, fill: string): void => {
-    ctx.fillStyle = fill;
-    ctx.fillRect(x, y, w, h);
-  };
-
-  const label = (text: string, x: number, y: number): void => {
-    ctx.font = '600 10px "Trebuchet MS", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(58,42,28,0.85)';
-    ctx.fillText(text, x, y);
-  };
-
-  const drawGround = (): void => {
-    rect(0, 0, WORLD.width, WORLD.height, COLORS.grass);
-    ctx.fillStyle = COLORS.grassDark;
-    for (let y = 0; y < WORLD.height; y += 40) {
-      for (let x = (y / 40) % 2 === 0 ? 0 : 20; x < WORLD.width; x += 40) ctx.fillRect(x, y, 14, 3);
-    }
-    for (const road of ROADS) {
-      rect(road.x - 2, road.y - 2, road.w + 4, road.h + 4, COLORS.roadEdge);
-      rect(road.x, road.y, road.w, road.h, COLORS.road);
-    }
-  };
-
-  const drawHouse = (p: Place): void => {
-    rect(p.x, p.y + 14, p.w, p.h - 14, COLORS.wall);
-    rect(p.x, p.y + p.h - 6, p.w, 6, COLORS.wallShade);
-    ctx.fillStyle = COLORS.roofHouse;
-    ctx.beginPath();
-    ctx.moveTo(p.x - 4, p.y + 16);
-    ctx.lineTo(p.x + p.w / 2, p.y - 2);
-    ctx.lineTo(p.x + p.w + 4, p.y + 16);
-    ctx.closePath();
-    ctx.fill();
-    rect(p.x + p.w / 2 - 5, p.y + p.h - 18, 10, 18, '#7a5230');
-    rect(p.x + 8, p.y + 22, 9, 9, '#f6e7a8');
-  };
-
-  const drawPanchayat = (p: Place): void => {
-    rect(p.x, p.y + 22, p.w, p.h - 22, '#ecc866');
-    rect(p.x - 6, p.y + 12, p.w + 12, 14, COLORS.roofBhavan);
-    rect(p.x + 8, p.y + 30, p.w - 16, 22, '#f5dd8f');
-    ctx.font = '700 11px "Nirmala UI", "Mangal", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = COLORS.ink;
-    ctx.fillText('ग्राम पंचायत फुलेरा', p.x + p.w / 2, p.y + 45);
-    rect(p.x + p.w / 2 - 12, p.y + p.h - 34, 24, 34, '#7a5230');
-    rect(p.x + 14, p.y + 62, 26, 22, '#f6e7a8');
-    rect(p.x + p.w - 40, p.y + 62, 26, 22, '#f6e7a8');
-    // Flag
-    rect(p.x + p.w / 2 - 1, p.y - 14, 2, 28, '#5a4630');
-    rect(p.x + p.w / 2 + 1, p.y - 14, 14, 8, '#e8872d');
-  };
-
-  const drawChaiTapri = (p: Place): void => {
-    rect(p.x + 6, p.y + 18, p.w - 12, p.h - 18, '#a77a4a');
-    ctx.fillStyle = '#d9533a';
-    ctx.beginPath();
-    ctx.moveTo(p.x - 4, p.y + 22);
-    ctx.lineTo(p.x + 6, p.y + 2);
-    ctx.lineTo(p.x + p.w - 6, p.y + 2);
-    ctx.lineTo(p.x + p.w + 4, p.y + 22);
-    ctx.closePath();
-    ctx.fill();
-    rect(p.x + 14, p.y + 28, 12, 8, '#f3ead2');
-    rect(p.x + p.w + 2, p.y + 30, 18, 4, '#8a6238'); // bench
-  };
-
-  const drawShop = (p: Place): void => {
-    rect(p.x, p.y + 14, p.w, p.h - 14, '#e6cf9c');
-    rect(p.x - 3, p.y + 6, p.w + 6, 12, '#4d7c8a');
-    rect(p.x + 10, p.y + 26, p.w - 20, 16, '#8a6238');
-    for (let i = 0; i < 4; i += 1) rect(p.x + 14 + i * 14, p.y + 28, 8, 8, ['#d9533a', '#e0a12b', '#6f9a3c', '#6d4c8f'][i] ?? '#d9533a');
-  };
-
-  const drawWaterTank = (p: Place): void => {
-    rect(p.x + 8, p.y + 34, 4, p.h - 34, '#8a8a8a');
-    rect(p.x + p.w - 12, p.y + 34, 4, p.h - 34, '#8a8a8a');
-    ctx.fillStyle = COLORS.water;
-    ctx.beginPath();
-    ctx.ellipse(p.x + p.w / 2, p.y + 20, 26, 20, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    ctx.beginPath();
-    ctx.ellipse(p.x + p.w / 2 - 8, p.y + 12, 8, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
-  };
-
-  const drawSchool = (p: Place): void => {
-    rect(p.x, p.y + 20, p.w, p.h - 20, '#f2d6a0');
-    rect(p.x - 6, p.y + 10, p.w + 12, 12, '#3f7d8c');
-    for (let i = 0; i < 4; i += 1) rect(p.x + 14 + i * 38, p.y + 36, 18, 18, '#f6e7a8');
-    rect(p.x + p.w / 2 - 9, p.y + p.h - 26, 18, 26, '#7a5230');
-    rect(p.x + p.w - 10, p.y - 10, 2, 24, '#5a4630');
-    rect(p.x + p.w - 8, p.y - 10, 12, 4, '#2e8b3d');
-    rect(p.x + p.w - 8, p.y - 6, 12, 4, '#f3f3f3');
-    rect(p.x + p.w - 8, p.y - 2, 12, 4, '#e8872d');
-  };
-
-  const drawSquare = (p: Place): void => {
-    ctx.fillStyle = '#e4cfa0';
-    ctx.beginPath();
-    ctx.ellipse(p.x + p.w / 2, p.y + p.h / 2, p.w / 2, p.h / 2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = COLORS.roadEdge;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    // Banyan tree in the middle
-    drawTree(p.x + p.w / 2, p.y + p.h / 2, 18);
-    rect(p.x + 22, p.y + p.h / 2 + 22, 24, 5, '#8a6238');
-    rect(p.x + p.w - 46, p.y + p.h / 2 + 22, 24, 5, '#8a6238');
-  };
-
-  const drawField = (p: Place): void => {
-    rect(p.x, p.y, p.w, p.h, COLORS.field);
-    for (let y = p.y + 8; y < p.y + p.h - 4; y += 12) {
-      rect(p.x + 6, y, p.w - 12, 4, COLORS.fieldRow);
-      for (let x = p.x + 12; x < p.x + p.w - 12; x += 16) rect(x, y - 3, 3, 4, COLORS.crop);
-    }
-  };
-
-  function drawTree(x: number, y: number, r: number): void {
-    rect(x - 2, y, 4, r * 0.7, COLORS.trunk);
-    ctx.fillStyle = COLORS.treeDark;
-    ctx.beginPath();
-    ctx.arc(x + 2, y - 2, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = COLORS.tree;
-    ctx.beginPath();
-    ctx.arc(x - 1, y - 4, r * 0.9, 0, Math.PI * 2);
-    ctx.fill();
+  function clampCamera(): void {
+    const s = scale();
+    const halfW = width / (2 * s);
+    const halfH = height / (2 * s);
+    cx = WORLD.width <= halfW * 2 ? WORLD.width / 2 : Math.min(WORLD.width - halfW, Math.max(halfW, cx));
+    cy = WORLD.height <= halfH * 2 ? WORLD.height / 2 : Math.min(WORLD.height - halfH, Math.max(halfH, cy));
   }
 
-  const drawPlace = (p: Place): void => {
-    switch (p.kind) {
-      case 'house':
-        return drawHouse(p);
-      case 'panchayat':
-        return drawPanchayat(p);
-      case 'chai-tapri':
-        return drawChaiTapri(p);
-      case 'shop':
-        return drawShop(p);
-      case 'water-tank':
-        return drawWaterTank(p);
-      case 'school':
-        return drawSchool(p);
-      case 'square':
-        return drawSquare(p);
-      case 'field':
-        return drawField(p);
-    }
-  };
+  const toScreenX = (wx: number): number => width / 2 + (wx - cx) * scale();
+  const toScreenY = (wy: number): number => height / 2 + (wy - cy) * scale();
 
-  const drawVillager = (id: VillagerId, x: number, y: number, index: number, selected: boolean, now: number): void => {
-    const bob = Math.sin(now / 420 + index * 1.7) * 1.2;
-    const py = y + bob;
-    ctx.fillStyle = 'rgba(0,0,0,0.2)';
-    ctx.beginPath();
-    ctx.ellipse(x, y + 7, 6, 2.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    if (selected) {
-      ctx.strokeStyle = '#fff6d6';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(x, y + 7, 10, 4.5, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.fillStyle = colorById.get(id) ?? '#888';
-    ctx.beginPath();
-    ctx.roundRect(x - 5, py - 6, 10, 13, 4);
-    ctx.fill();
-    ctx.fillStyle = '#e2b48a';
-    ctx.beginPath();
-    ctx.arc(x, py - 9, 4.2, 0, Math.PI * 2);
-    ctx.fill();
-    if (selected) {
-      const name = nameById.get(id) ?? id;
-      ctx.font = '700 11px "Trebuchet MS", system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      const w = ctx.measureText(name).width + 12;
-      ctx.fillStyle = 'rgba(58,42,28,0.88)';
-      ctx.beginPath();
-      ctx.roundRect(x - w / 2, py - 32, w, 16, 6);
-      ctx.fill();
-      ctx.fillStyle = '#fff6d6';
-      ctx.fillText(name, x, py - 20);
-    }
-  };
+  function toWorld(clientX: number, clientY: number): { x: number; y: number } {
+    const rect = canvas.getBoundingClientRect();
+    const s = scale();
+    return { x: cx + (clientX - rect.left - width / 2) / s, y: cy + (clientY - rect.top - height / 2) / s };
+  }
 
-  const drawLighting = (snapshot: WorldSnapshot): void => {
-    const { darkness, warmth } = daylight(snapshot.minuteOfDay);
-    if (warmth > 0) rect(0, 0, WORLD.width, WORLD.height, `rgba(255,150,60,${(warmth * 0.16).toFixed(3)})`);
-    if (darkness > 0) rect(0, 0, WORLD.width, WORLD.height, `rgba(18,24,70,${darkness.toFixed(3)})`);
-    if (darkness > 0.25) {
-      // Windows glow at night
-      for (const p of PLACES) {
-        if (p.kind === 'house') rect(p.x + 8, p.y + 22, 9, 9, 'rgba(255,214,120,0.95)');
-      }
-    }
-  };
+  function resize(): void {
+    const rect = canvas.getBoundingClientRect();
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    width = Math.max(1, rect.width);
+    height = Math.max(1, rect.height);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    clampCamera();
+  }
 
-  // ------------------------------------------------------------------- API
-
-  const render = (): void => {
-    const snapshot = source.getSnapshot();
-    const selected = source.getSelectedId();
-    const rectPx = canvas.getBoundingClientRect();
-    ctx.clearRect(0, 0, rectPx.width, rectPx.height);
-    rect(0, 0, rectPx.width, rectPx.height, '#6f9150');
-
-    ctx.save();
-    ctx.translate(offsetX, offsetY);
-    ctx.scale(scale, scale);
-    ctx.beginPath();
-    ctx.rect(0, 0, WORLD.width, WORLD.height);
-    ctx.clip();
-
-    drawGround();
-    for (const p of PLACES) if (p.kind === 'field' || p.kind === 'square') drawPlace(p);
-    for (const p of PLACES) if (p.kind !== 'field' && p.kind !== 'square') drawPlace(p);
-    for (const t of trees) drawTree(t.x, t.y, t.r);
-    for (const p of PLACES) {
-      if (p.kind === 'panchayat' || p.kind === 'chai-tapri' || p.kind === 'school' || p.kind === 'water-tank' || p.kind === 'shop') {
-        label(p.name, p.x + p.w / 2, p.y + p.h + 22);
-      }
-    }
-
+  function render(): void {
     const now = performance.now();
-    const ordered = snapshot.villagers
-      .map((v, index) => ({ v, index }))
-      .sort((a, b) => a.v.position.y - b.v.position.y);
-    for (const { v, index } of ordered) {
-      drawVillager(v.id, v.position.x, v.position.y, index, v.id === selected, now);
+    const dt = Math.min(0.1, (now - lastRender) / 1000);
+    lastRender = now;
+    const t = (now - clock0) / 1000;
+    const snapshot = source.getSnapshot();
+    scene ??= buildScene(STATIC_RESOLUTION);
+
+    // Smooth the simulation's whole-minute steps.
+    const follow = 1 - Math.pow(0.0008, dt);
+    for (const v of snapshot.villagers) {
+      const s = shown.get(v.id);
+      if (!s || Math.hypot(s.x - v.position.x, s.y - v.position.y) > 90) shown.set(v.id, { x: v.position.x, y: v.position.y });
+      else {
+        s.x += (v.position.x - s.x) * follow;
+        s.y += (v.position.y - s.y) * follow;
+      }
     }
 
-    drawLighting(snapshot);
-    ctx.restore();
-  };
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#8fb862';
+    g.fillRect(0, 0, width, height);
+    const s = scale();
+    g.save();
+    g.translate(width / 2 - cx * s, height / 2 - cy * s);
+    g.scale(s, s);
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(scene.canvas, 0, 0, WORLD.width, WORLD.height);
 
-  const hitTest = (clientX: number, clientY: number): VillagerId | null => {
-    const bounds = canvas.getBoundingClientRect();
-    const wx = (clientX - bounds.left - offsetX) / scale;
-    const wy = (clientY - bounds.top - offsetY) / scale;
+    drawAnimatedScenery(snapshot, scene, t);
+
+    // Villagers back to front.
+    const selectedId = source.getSelectedId();
+    const order = [...snapshot.villagers].sort((a, b) => (shown.get(a.id)?.y ?? a.position.y) - (shown.get(b.id)?.y ?? b.position.y));
+    for (const v of order) {
+      const entry = PROFILE_BY_ID.get(v.id);
+      const p = shown.get(v.id);
+      if (!entry || !p) continue;
+      if (v.activity === 'sleeping') continue;
+      drawPerson(g, entry.profile.look, p.x, p.y, {
+        facing: v.facing,
+        phase: t + entry.index * 1.7,
+        moving: v.activity === 'walking' || v.path.length > 0,
+        scale: PERSON_SCALE,
+        busy: v.activity === 'working',
+      });
+    }
+    g.restore();
+
+    // Evening: multiply the scene by a night colour, then add warm lights on top.
+    const light = daylight(snapshot.minuteOfDay);
+    const wet = snapshot.weather.kind === 'rain' ? 0.18 : snapshot.weather.kind === 'light-rain' ? 0.1 : snapshot.weather.kind === 'cloudy' ? 0.06 : 0;
+    g.save();
+    g.globalCompositeOperation = 'multiply';
+    g.fillStyle = multiplyColor(snapshot.minuteOfDay);
+    g.fillRect(0, 0, width, height);
+    if (wet > 0) {
+      g.fillStyle = `rgba(${Math.round(255 - wet * 260)},${Math.round(255 - wet * 200)},${Math.round(255 - wet * 120)},1)`;
+      g.fillRect(0, 0, width, height);
+    }
+    g.restore();
+    if (light.darkness > 0.12) drawLights(light.darkness, scene, t);
+    drawSleepers(snapshot, t);
+    drawWeather(snapshot, t);
+
+    // UI drawn in screen space so text stays crisp.
+    drawLabels();
+    const hoverId = source.getHoverId();
+    for (const v of snapshot.villagers) {
+      const p = shown.get(v.id);
+      if (!p || v.activity === 'sleeping') continue;
+      const sx = toScreenX(p.x);
+      const sy = toScreenY(p.y);
+      const unit = Math.min(1.5, Math.max(0.9, s * 1.02));
+      if (v.id === selectedId) drawSelection(sx, sy, unit, t);
+      if (v.bubble && v.bubble !== 'sleep') drawBubble(g, { kind: v.bubble, t }, sx, sy - 40 * PERSON_SCALE * s * 0.9 - 2, 12 * unit);
+    }
+    for (const id of [hoverId, selectedId]) {
+      if (!id) continue;
+      const p = shown.get(id);
+      const entry = PROFILE_BY_ID.get(id);
+      const v = snapshot.villagers.find((x) => x.id === id);
+      if (!p || !entry || !v) continue;
+      const sx = toScreenX(p.x);
+      const sy = toScreenY(p.y);
+      const headY = sy - 38 * PERSON_SCALE * s * 0.9;
+      const tagY = v.bubble && v.bubble !== 'sleep' ? headY - 44 * Math.min(1.3, s) : headY - 16;
+      drawTag(g, entry.profile.name.split(' ')[0] as string, sx, tagY, 12.5, id === selectedId ? '#e8a12b' : '#8a6a43');
+    }
+  }
+
+  function drawAnimatedScenery(snapshot: WorldSnapshot, sc: Scene, t: number): void {
+    // Flags.
+    for (const f of sc.flags) {
+      const stripes = ['#f08a2e', '#fffaf0', '#2f8f4a'];
+      for (let i = 0; i < 3; i += 1) {
+        g.beginPath();
+        const y0 = f.y + i * 4;
+        g.moveTo(f.x, y0);
+        for (let k = 0; k <= 6; k += 1) {
+          const x = f.x + (k / 6) * f.w;
+          g.lineTo(x, y0 + Math.sin(t * 5 + k * 0.9) * 1.8 * (k / 6));
+        }
+        for (let k = 6; k >= 0; k -= 1) {
+          const x = f.x + (k / 6) * f.w;
+          g.lineTo(x, y0 + 4 + Math.sin(t * 5 + k * 0.9) * 1.8 * (k / 6));
+        }
+        g.closePath();
+        g.fillStyle = stripes[i] as string;
+        g.fill();
+      }
+      g.lineWidth = 1.2;
+      g.strokeStyle = '#342b26';
+      g.strokeRect(f.x, f.y, 1, 12);
+    }
+    // Steam over the tea.
+    for (const sm of sc.smoke) {
+      for (let i = 0; i < 3; i += 1) {
+        const phase = (t * 0.6 + i / 3) % 1;
+        g.beginPath();
+        g.arc(sm.x + Math.sin(phase * 6 + i) * 3, sm.y - phase * 22, 2 + phase * 3, 0, Math.PI * 2);
+        g.fillStyle = `rgba(255,255,255,${0.5 * (1 - phase)})`;
+        g.fill();
+      }
+    }
+    // Thursday haat.
+    const haat = snapshot.weekday === 3 && snapshot.minuteOfDay >= 420 && snapshot.minuteOfDay < 840;
+    if (haat) {
+      const colors = ['#d9534a', '#e2b23a', '#5da0a6', '#9a6a8e'];
+      sc.stalls.forEach((st, i) => {
+        g.beginPath();
+        g.rect(st.x, st.y + 10, 32, 14);
+        g.fillStyle = '#d8c29a';
+        g.fill();
+        g.lineWidth = 2;
+        g.strokeStyle = '#674d3a';
+        g.stroke();
+        for (let k = 0; k < 4; k += 1) {
+          g.beginPath();
+          g.moveTo(st.x - 2 + k * 9, st.y);
+          g.lineTo(st.x + 7 + k * 9, st.y);
+          g.lineTo(st.x + 9 + k * 9, st.y + 11);
+          g.lineTo(st.x + k * 9, st.y + 11);
+          g.closePath();
+          g.fillStyle = k % 2 ? '#fff6e2' : (colors[i % colors.length] as string);
+          g.fill();
+          g.lineWidth = 1.4;
+          g.stroke();
+        }
+        for (let k = 0; k < 5; k += 1) {
+          g.beginPath();
+          g.arc(st.x + 5 + k * 6, st.y + 18, 2.4, 0, Math.PI * 2);
+          g.fillStyle = ['#e8892f', '#7aa06a', '#d9534a', '#e2b23a', '#b9a0d0'][k] as string;
+          g.fill();
+        }
+      });
+    }
+  }
+
+  function drawLights(darkness: number, sc: Scene, t: number): void {
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    const s = scale();
+    for (const l of sc.lights) {
+      const flicker = 1 + Math.sin(t * 7 + l.x) * 0.04;
+      const r = l.radius * s * flicker;
+      const x = toScreenX(l.x);
+      const y = toScreenY(l.y);
+      const grad = g.createRadialGradient(x, y, 0, x, y, r);
+      const a = Math.min(0.5, darkness * l.strength * 0.7);
+      grad.addColorStop(0, withAlpha(l.color, a));
+      grad.addColorStop(1, withAlpha(l.color, 0));
+      g.fillStyle = grad;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    g.restore();
+  }
+
+  /** Sleeping villagers are indoors: show a small "Zz" over their door. */
+  function drawSleepers(snapshot: WorldSnapshot, t: number): void {
+    const s = scale();
+    const selectedId = source.getSelectedId();
+    for (const v of snapshot.villagers) {
+      if (v.activity !== 'sleeping' || v.placeId === null) continue;
+      const place = PLACES.find((p) => p.id === v.placeId);
+      if (!place) continue;
+      const sx = toScreenX(place.entry.x + ((PROFILE_BY_ID.get(v.id)?.index ?? 0) % 3) * 9 - 9);
+      const sy = toScreenY(place.entry.y - 12) + Math.sin(t * 2 + (PROFILE_BY_ID.get(v.id)?.index ?? 0)) * 2;
+      g.save();
+      g.font = `800 ${Math.round(11 * Math.min(1.5, Math.max(0.9, s)))}px system-ui, sans-serif`;
+      g.textAlign = 'center';
+      g.fillStyle = v.id === selectedId ? '#ffd86a' : 'rgba(210,222,255,0.9)';
+      g.strokeStyle = 'rgba(30,38,90,0.8)';
+      g.lineWidth = 3;
+      g.strokeText('Zz', sx, sy);
+      g.fillText('Zz', sx, sy);
+      g.restore();
+    }
+  }
+
+  function drawWeather(snapshot: WorldSnapshot, t: number): void {
+    const kind = snapshot.weather.kind;
+    if (kind === 'cloudy' || kind === 'rain' || kind === 'light-rain') {
+      for (let i = 0; i < 3; i += 1) {
+        const x = ((t * 8 + i * width * 0.45) % (width * 1.4)) - width * 0.2;
+        const y = height * (0.22 + i * 0.28);
+        g.beginPath();
+        g.ellipse(x, y, width * 0.16, height * 0.08, 0, 0, Math.PI * 2);
+        g.fillStyle = 'rgba(40,52,70,0.07)';
+        g.fill();
+      }
+    }
+    if (kind === 'rain' || kind === 'light-rain') {
+      const count = kind === 'rain' ? 190 : 80;
+      g.save();
+      g.strokeStyle = 'rgba(200,225,255,0.55)';
+      g.lineWidth = 1.2;
+      g.beginPath();
+      for (let i = 0; i < count; i += 1) {
+        const seed = i * 97.13;
+        const fall = (t * (kind === 'rain' ? 1.9 : 1.4) + (seed % 1)) % 1;
+        const x = ((seed * 7.1) % 1.1) * width - 20 + fall * 30;
+        const y = fall * (height + 40) - 20;
+        g.moveTo(x, y);
+        g.lineTo(x - 5, y + 13);
+      }
+      g.stroke();
+      g.restore();
+    }
+  }
+
+  function drawLabels(): void {
+    const s = scale();
+    const size = Math.round(11.5 * Math.min(1.35, Math.max(0.9, s * 0.98)));
+    for (const p of PLACES) {
+      const spec = LABELS[p.id];
+      if (!spec) continue;
+      drawLabelPill(spec.text, toScreenX(p.x + p.w / 2 + spec.dx), toScreenY(p.y + spec.dy), size);
+    }
+  }
+
+  function drawLabelPill(text: string, x: number, y: number, size: number): void {
+    g.save();
+    g.font = `700 ${size}px "Trebuchet MS", system-ui, sans-serif`;
+    const w = g.measureText(text).width + size * 1.5;
+    const h = size * 1.75;
+    g.beginPath();
+    g.roundRect(x - w / 2, y - h / 2, w, h, h * 0.45);
+    g.fillStyle = 'rgba(255,248,228,0.94)';
+    g.fill();
+    g.lineWidth = 1.6;
+    g.strokeStyle = '#674d3a';
+    g.stroke();
+    g.fillStyle = '#3a2a1c';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(text, x, y + 0.5);
+    g.restore();
+  }
+
+  function drawSelection(x: number, y: number, unit: number, t: number): void {
+    g.save();
+    g.lineWidth = 3 * unit;
+    g.strokeStyle = '#e8a12b';
+    g.fillStyle = 'rgba(255,214,110,0.28)';
+    const pulse = 1 + Math.sin(t * 4) * 0.06;
+    g.beginPath();
+    g.ellipse(x, y + 1, 15 * unit * pulse, 6.5 * unit * pulse, 0, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.restore();
+  }
+
+  function hitTest(clientX: number, clientY: number): VillagerId | null {
+    const snapshot = source.getSnapshot();
+    const w = toWorld(clientX, clientY);
     let best: VillagerId | null = null;
-    let bestDistance = 14; // world units
-    for (const v of source.getSnapshot().villagers) {
-      const d = Math.hypot(v.position.x - wx, v.position.y - 3 - wy);
+    let bestDistance = 20;
+    for (const v of snapshot.villagers) {
+      const place = v.activity === 'sleeping' && v.placeId ? PLACES.find((p) => p.id === v.placeId) : null;
+      const p = place ? { x: place.entry.x, y: place.entry.y - 12 } : shown.get(v.id) ?? v.position;
+      const dx = w.x - p.x;
+      const dy = w.y - (p.y - 14);
+      const d = Math.hypot(dx, dy * 0.8);
       if (d < bestDistance) {
         bestDistance = d;
         best = v.id;
       }
     }
     return best;
-  };
+  }
 
-  resize();
-  return { resize, render, hitTest, destroy: () => undefined };
+  function zoomBy(factor: number, clientX?: number, clientY?: number): void {
+    const before = clientX !== undefined && clientY !== undefined ? toWorld(clientX, clientY) : { x: cx, y: cy };
+    zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * factor));
+    if (clientX !== undefined && clientY !== undefined) {
+      const rect = canvas.getBoundingClientRect();
+      const s = scale();
+      cx = before.x - (clientX - rect.left - width / 2) / s;
+      cy = before.y - (clientY - rect.top - height / 2) / s;
+    }
+    clampCamera();
+  }
+
+  return {
+    resize,
+    render,
+    hitTest,
+    zoomBy,
+    panBy(dxPx, dyPx) {
+      const s = scale();
+      cx -= dxPx / s;
+      cy -= dyPx / s;
+      clampCamera();
+    },
+    resetView() {
+      zoom = 1;
+      cx = WORLD.width / 2;
+      cy = WORLD.height / 2;
+      clampCamera();
+    },
+    destroy() {
+      scene = null;
+      shown.clear();
+    },
+  };
+}
+
+/** "#ffcf70" and an alpha to an rgba() string. */
+function withAlpha(hex: string, alpha: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
 }

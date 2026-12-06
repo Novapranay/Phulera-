@@ -1,5 +1,5 @@
 import { createSimulation } from '../simulation/index.ts';
-import { loadSimulation, saveSimulation } from '../lib/persistence.ts';
+import { clearSave, loadSimulation, saveSimulation } from '../lib/persistence.ts';
 import { createUiStore } from '../store/uiStore.ts';
 import { GameLayout } from './GameLayout.ts';
 
@@ -19,8 +19,16 @@ export function mountApp(root: HTMLElement): () => void {
     }
   }
 
+  const saveOnExit = (): void => saveSimulation(localStorage, engine);
   const ui = createUiStore();
-  const layout = GameLayout(engine, ui);
+  const layout = GameLayout(engine, ui, {
+    restart: () => {
+      // Wipe the save and reload so the whole village starts again from Day 1.
+      window.removeEventListener('beforeunload', saveOnExit);
+      clearSave(localStorage);
+      window.location.reload();
+    },
+  });
   root.replaceChildren(layout.el);
 
   const refresh = (): void => layout.update({ snapshot: engine.getSnapshot(), ui: ui.getState() });
@@ -39,7 +47,6 @@ export function mountApp(root: HTMLElement): () => void {
 
   const viewTimer = window.setInterval(refresh, VIEW_REFRESH_MS);
   const saveTimer = window.setInterval(() => saveSimulation(localStorage, engine), AUTOSAVE_MS);
-  const saveOnExit = (): void => saveSimulation(localStorage, engine);
   window.addEventListener('beforeunload', saveOnExit);
 
   return () => {

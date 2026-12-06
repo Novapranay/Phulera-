@@ -1,6 +1,6 @@
 import type { SerializedSimulation, SimulationEngine } from '../contracts/index.ts';
 
-export const SAVE_KEY = 'phulera:save:v1';
+export const SAVE_KEY = 'phulera:save:v2';
 
 /** The slice of the Storage API we use, so tests can pass a fake. */
 export interface KeyValueStorage {
@@ -25,7 +25,7 @@ export function loadSimulation(storage: KeyValueStorage): SerializedSimulation |
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== 'object' || parsed === null) return null;
     const data = parsed as Partial<SerializedSimulation>;
-    if (data.version !== 1 || typeof data.seed !== 'number' || !data.world) return null;
+    if (data.version !== 2 || typeof data.seed !== 'number' || !data.world) return null;
     return data as SerializedSimulation;
   } catch {
     return null;

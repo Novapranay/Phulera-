@@ -1,53 +1,67 @@
-import { h, setChildren, type Component, type ViewContext } from '../../lib/dom.ts';
+import type { Relationship } from '../../contracts/index.ts';
 import { VILLAGERS } from '../../data/villagers.ts';
+import { h, type Component, type ViewContext } from '../../lib/dom.ts';
+import { bandOf } from '../../simulation/index.ts';
+import type { UiStore } from '../../store/uiStore.ts';
+import { PortraitCanvas } from '../portrait/portrait.ts';
 
-const nameOf = new Map(VILLAGERS.map((v) => [v.id, v.name]));
+const BAND_CLASS: Record<string, string> = {
+  Hostile: 'band--hostile',
+  Cold: 'band--cold',
+  Neutral: 'band--neutral',
+  Warm: 'band--warm',
+  Close: 'band--close',
+};
 
-function feeling(affinity: number): string {
-  if (affinity <= -0.5) return 'despises';
-  if (affinity <= -0.15) return 'dislikes';
-  if (affinity < 0.15) return 'is neutral about';
-  if (affinity < 0.5) return 'likes';
-  return 'adores';
+function miniBar(label: string, value: number): HTMLElement {
+  return h(
+    'span',
+    { class: 'mini', title: `${label}: ${Math.round(value * 100)}%` },
+    h('span', { class: 'mini__label' }, label),
+    h('span', { class: 'mini__bar' }, h('i', { class: 'mini__fill', style: `width:${Math.round(value * 100)}%` })),
+  );
 }
 
-/** How the selected villager feels about everyone else, strongest feelings first. */
-export function RelationshipPanel(): Component {
-  const list = h('ul', { class: 'relations' });
-  const el = h('section', { class: 'card' }, h('h3', { class: 'section-title' }, 'How they feel about others'), list);
+/** How the selected villager feels about each of the other eleven, with a reason. */
+export function RelationshipPanel(ui: UiStore): Component {
+  const intro = h('p', { class: 'muted panel-note' }, 'Each line is how they feel about someone, in their own words. It changes when something happens between them.');
+  const list = h('ul', { class: 'rel-list' });
+  const el = h('div', { class: 'relationships' }, intro, list);
   let lastKey = '';
 
   return {
     el,
-    update({ snapshot, ui }: ViewContext) {
-      const id = ui.selectedVillagerId;
-      if (!id) {
-        if (lastKey !== 'none') {
-          lastKey = 'none';
-          setChildren(list, [h('li', { class: 'muted' }, 'Select a villager to see their feelings.')]);
-        }
-        return;
-      }
-      const mine = snapshot.relationships
-        .filter((r) => r.fromId === id)
-        .sort((a, b) => Math.abs(b.affinity) - Math.abs(a.affinity));
-      const key = id + '|' + mine.map((r) => r.affinity.toFixed(2) + r.opinion).join(',');
+    update({ snapshot, ui: state }: ViewContext) {
+      const id = state.selectedVillagerId;
+      if (!id) return;
+      const mine = snapshot.relationships.filter((r) => r.fromId === id);
+      const key = `${id}|${mine.map((r) => `${r.changedTick}${Math.round(r.affinity * 100)}`).join(',')}`;
       if (key === lastKey) return;
       lastKey = key;
-      setChildren(
-        list,
-        mine.map((r) => {
-          const bar = h('span', { class: 'affinity__fill' });
-          const pct = Math.round(((r.affinity + 1) / 2) * 100);
-          bar.style.width = `${pct}%`;
-          bar.dataset['tone'] = r.affinity < -0.15 ? 'bad' : r.affinity > 0.15 ? 'good' : 'neutral';
-          return h(
+      const sorted = [...mine].sort((a, b) => b.affinity - a.affinity);
+      list.replaceChildren(
+        ...sorted.map((r: Relationship) => {
+          const other = VILLAGERS.find((v) => v.id === r.toId);
+          if (!other) return h('li');
+          const band = bandOf(r.affinity);
+          const row = h(
             'li',
-            { class: 'relation' },
-            h('div', { class: 'relation__head' }, h('strong', null, nameOf.get(r.toId) ?? r.toId), h('small', null, feeling(r.affinity))),
-            h('span', { class: 'affinity' }, bar),
-            r.opinion ? h('p', { class: 'relation__opinion' }, r.opinion) : null,
+            { class: 'rel' },
+            h(
+              'button',
+              { class: 'rel__btn', type: 'button', title: `Open ${other.name}` },
+              PortraitCanvas(other.look, 40, 'content'),
+              h(
+                'span',
+                { class: 'rel__text' },
+                h('span', { class: 'rel__top' }, h('strong', null, other.name), h('span', { class: `band ${BAND_CLASS[band]}` }, band)),
+                h('span', { class: 'rel__opinion' }, `“${r.opinion}”`),
+                h('span', { class: 'rel__meters' }, miniBar('Trust', r.trust), miniBar('Respect', r.respect), miniBar('Knows', r.familiarity)),
+              ),
+            ),
           );
+          row.querySelector('button')?.addEventListener('click', () => ui.actions.selectVillager(other.id));
+          return row;
         }),
       );
     },

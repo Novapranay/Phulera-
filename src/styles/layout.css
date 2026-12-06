@@ -7,11 +7,16 @@
     'top top top'
     'left map right'
     'left activity right';
-  background: var(--color-paper);
+  gap: var(--gap);
+  padding: 0 var(--gap) var(--gap);
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 255, 255, 0.35), transparent 38%),
+    linear-gradient(180deg, #d5e3b4 0%, #c3d79b 100%);
 }
 
 .topbar {
   grid-area: top;
+  margin: 0 calc(var(--gap) * -1);
 }
 .sidebar--left {
   grid-area: left;
@@ -26,26 +31,29 @@
   grid-area: activity;
 }
 
+.panel {
+  background: linear-gradient(180deg, #fff9e6 0%, #f8ecce 100%);
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card), inset 0 0 0 2px rgba(255, 255, 255, 0.5);
+}
+
 .sidebar {
-  overflow-y: auto;
-  padding: var(--space-3);
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  background: var(--color-paper-deep);
-}
-.sidebar--left {
-  border-right: 2px solid var(--color-line);
-}
-.sidebar--right {
-  border-left: 2px solid var(--color-line);
 }
 
 .village-viewport {
   position: relative;
   min-width: 0;
   min-height: 0;
-  background: #6f9150;
+  overflow: hidden;
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: #8fb862;
+  box-shadow: var(--shadow-card);
 }
 .village-canvas,
 .interaction-overlay {
@@ -55,11 +63,27 @@
   height: 100%;
   display: block;
 }
+.interaction-overlay {
+  touch-action: none;
+  cursor: grab;
+}
 
-@media (max-width: 1000px) {
-  .game {
+@media (max-width: 1280px) {
+  :root {
+    --sidebar-left-width: 250px;
+    --sidebar-right-width: 330px;
+    --activity-height: 210px;
+  }
+}
+
+@media (max-width: 1040px) {
+  :root {
     --sidebar-left-width: 0px;
-    grid-template-columns: 0 minmax(0, 1fr) 280px;
+    --sidebar-right-width: 310px;
+  }
+  .game {
+    grid-template-columns: 0 minmax(0, 1fr) var(--sidebar-right-width);
+    gap: 8px;
   }
   .sidebar--left {
     display: none;

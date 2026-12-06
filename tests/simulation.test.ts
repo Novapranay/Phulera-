@@ -72,7 +72,8 @@ test('a new day emits a day-started event at dawn', () => {
   const seen: string[] = [];
   engine.onEvent((e) => seen.push(e.kind));
   engine.step(24 * 60);
-  assert.deepEqual(seen, ['day-started']);
+  assert.ok(seen.includes('day-started'));
+  assert.equal(seen.filter((k) => k === 'day-started').length, 1);
   assert.equal(engine.getSnapshot().day, 2);
 });
 
@@ -121,9 +122,95 @@ test('ui store actions update shared state', () => {
   const ui = createUiStore();
   assert.equal(ui.getState().introOpen, true);
   ui.actions.dismissIntro();
-  ui.actions.selectVillager('aarav');
+  ui.actions.selectVillager('raghav');
   ui.actions.togglePause();
   ui.actions.setSpeed(4);
   const s = ui.getState();
-  assert.deepEqual([s.introOpen, s.selectedVillagerId, s.paused, s.speed], [false, 'aarav', true, 4]);
+  assert.deepEqual([s.introOpen, s.selectedVillagerId, s.paused, s.speed], [false, 'raghav', true, 4]);
+});
+
+test('two simulations in one process give identical histories', () => {
+  const a = createSimulation({ seed: 11 });
+  a.step(3 * 24 * 60);
+  const b = createSimulation({ seed: 11 });
+  b.step(3 * 24 * 60);
+  assert.deepEqual(a.getSnapshot(), b.getSnapshot());
+});
+
+test('diary entries are built from real memories and cite their sources', () => {
+  const engine = createSimulation({ seed: 2 });
+  engine.step(3 * 24 * 60);
+  const snap = engine.getSnapshot();
+  let entries = 0;
+  let cited = 0;
+  for (const [id, list] of Object.entries(snap.diaries)) {
+    for (const entry of list) {
+      entries += 1;
+      assert.ok(entry.text.length > 20, `${id} day ${entry.day} has text`);
+      if (entry.sourceEventIds.length === 0) {
+        // A quiet day is allowed, but the diary must say so instead of inventing a story.
+        assert.match(entry.text, /Nothing happened/, `${id} day ${entry.day} is an honest quiet-day page`);
+        continue;
+      }
+      cited += 1;
+      const lived = new Set((snap.memories[id] ?? []).filter((m) => m.day === entry.day).map((m) => m.eventId));
+      for (const eventId of entry.sourceEventIds) {
+        assert.ok(lived.has(eventId), `${id} day ${entry.day} cites ${eventId}, which is in their own memory`);
+      }
+    }
+  }
+  assert.ok(entries >= 12, 'most villagers wrote a diary page');
+  assert.ok(cited >= entries / 2, 'most pages are grounded in cited events');
+});
+
+test('villagers meet and talk, and relationships actually change', () => {
+  const engine = createSimulation({ seed: 4 });
+  const before = engine.getSnapshot().relationships.map((r) => r.affinity);
+  const kinds = new Set<string>();
+  engine.onEvent((e) => kinds.add(e.kind));
+  engine.step(4 * 24 * 60);
+  const after = engine.getSnapshot().relationships.map((r) => r.affinity);
+  assert.ok(kinds.has('conversation'), 'conversations happen');
+  assert.ok(after.some((v, i) => v !== before[i]), 'some relationship moved');
+});
+
+test('rumours mutate as they spread and every version stays traceable', () => {
+  const engine = createSimulation({ seed: 6 });
+  engine.step(8 * 24 * 60);
+  const rumors = engine.getSnapshot().rumors;
+  assert.ok(rumors.length > 0);
+  assert.ok(rumors.some((r) => r.trail.length > 0), 'at least one rumour travelled');
+  for (const r of rumors) {
+    assert.ok(r.ladder.length > 0, `${r.id} has wording`);
+    for (const hop of r.trail) assert.ok(hop.version >= 0 && hop.version < r.ladder.length, `${r.id} hop version in range`);
+  }
+});
+
+test('the Gram Sabha on Day 20 can end in more than one way', () => {
+  const outcomes = new Set<string>();
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+    const engine = createSimulation({ seed });
+    engine.onEvent((e) => {
+      if (e.kind === 'panchayat-incident' && e.summary.startsWith('The Gram Sabha') && typeof e.data?.outcome === 'string') {
+        outcomes.add(e.data.outcome);
+      }
+    });
+    engine.step(21 * 24 * 60);
+  }
+  assert.ok(outcomes.size >= 2, `saw outcomes: ${[...outcomes].join(', ') || 'none'}`);
+});
+
+test('serialized state is plain JSON', () => {
+  const engine = createSimulation({ seed: 9 });
+  engine.step(600);
+  const saved = engine.serialize();
+  assert.equal(saved.version, 2);
+  assert.deepEqual(JSON.parse(JSON.stringify(saved)), saved);
+});
+
+test('lowerFirst keeps names and "I" capitalised inside quoted rumours', async () => {
+  const { lowerFirst } = await import('../src/simulation/util.ts');
+  assert.equal(lowerFirst('Sunita Madam is getting married'), 'Sunita Madam is getting married');
+  assert.equal(lowerFirst('I saw it'), 'I saw it');
+  assert.equal(lowerFirst('The tank is dry'), 'the tank is dry');
 });

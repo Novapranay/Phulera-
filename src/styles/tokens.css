@@ -1,0 +1,49 @@
+/* Phulera design tokens. Add new values here, never inline in components. */
+:root {
+  /* Colour: warm paper, terracotta, marigold, neem green, chai brown */
+  --color-paper: #f7ecd2;
+  --color-paper-deep: #efdfb8;
+  --color-card: #fff8e4;
+  --color-ink: #3a2a1c;
+  --color-ink-soft: #6e5a44;
+  --color-line: #d8c395;
+  --color-terracotta: #b5533a;
+  --color-marigold: #e8a12b;
+  --color-neem: #5f8f3a;
+  --color-chai: #7a5230;
+  --color-night: #1b2147;
+  --color-good: #5f8f3a;
+  --color-bad: #b5533a;
+  --color-neutral: #b9a57a;
+
+  /* Type: system fonts only, no downloads */
+  --font-display: 'Palatino Linotype', 'Book Antiqua', Palatino, 'Nirmala UI', Georgia, serif;
+  --font-body: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --text-xs: 0.72rem;
+  --text-sm: 0.84rem;
+  --text-md: 0.95rem;
+  --text-lg: 1.2rem;
+  --text-xl: 1.6rem;
+  --text-hero: clamp(3rem, 8vw, 5.5rem);
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* Shape */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --shadow-card: 0 2px 0 rgba(58, 42, 28, 0.12);
+  --shadow-pop: 0 18px 50px rgba(27, 33, 71, 0.45);
+
+  /* Layout */
+  --topbar-height: 56px;
+  --sidebar-left-width: 230px;
+  --sidebar-right-width: 340px;
+  --activity-height: 190px;
+}

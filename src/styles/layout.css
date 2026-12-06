@@ -1,0 +1,67 @@
+.game {
+  height: 100%;
+  display: grid;
+  grid-template-columns: var(--sidebar-left-width) minmax(0, 1fr) var(--sidebar-right-width);
+  grid-template-rows: var(--topbar-height) minmax(0, 1fr) var(--activity-height);
+  grid-template-areas:
+    'top top top'
+    'left map right'
+    'left activity right';
+  background: var(--color-paper);
+}
+
+.topbar {
+  grid-area: top;
+}
+.sidebar--left {
+  grid-area: left;
+}
+.village-viewport {
+  grid-area: map;
+}
+.sidebar--right {
+  grid-area: right;
+}
+.activity {
+  grid-area: activity;
+}
+
+.sidebar {
+  overflow-y: auto;
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  background: var(--color-paper-deep);
+}
+.sidebar--left {
+  border-right: 2px solid var(--color-line);
+}
+.sidebar--right {
+  border-left: 2px solid var(--color-line);
+}
+
+.village-viewport {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  background: #6f9150;
+}
+.village-canvas,
+.interaction-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@media (max-width: 1000px) {
+  .game {
+    --sidebar-left-width: 0px;
+    grid-template-columns: 0 minmax(0, 1fr) 280px;
+  }
+  .sidebar--left {
+    display: none;
+  }
+}

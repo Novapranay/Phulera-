@@ -1,5 +1,7 @@
 # Daily Life
 
+> **Cast note:** this document was written for an earlier original cast. The villagers are now the Panchayat-named twelve in [CAST.md](CAST.md), which also maps the old names to the new ones. The systems described here still apply.
+
 How a normal day runs in Phulera: jobs, needs, routines and what happens when someone skips their duties. Times are 24-hour. The village runs on summer hours in June: outdoor work stops from about 13:00 to 16:00 because of the heat (up to 42°C).
 
 ## 1. Needs

@@ -1,5 +1,7 @@
 # Initial World State
 
+> **Cast note:** this document was written for an earlier original cast. The villagers are now the Panchayat-named twelve in [CAST.md](CAST.md), which also maps the old names to the new ones. The systems described here still apply.
+
 The exact state of Phulera at **Day 1, Monday 9 June, 06:00**. This is the data seed for the simulation. Everything here agrees with [CHARACTERS.md](CHARACTERS.md), [WORLD_BIBLE.md](WORLD_BIBLE.md), [GOSSIP_AND_RUMORS.md](GOSSIP_AND_RUMORS.md) and [STORYLINES.md](STORYLINES.md).
 
 **Snapshot rule (borrowed from the context pack):** the game starts from one declared snapshot and never mixes events from other moments. The past is only the timeline in the World Bible.

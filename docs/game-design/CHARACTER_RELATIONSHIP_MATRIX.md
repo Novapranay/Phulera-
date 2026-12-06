@@ -1,5 +1,7 @@
 # Character Relationship Matrix
 
+> **Cast note:** this document was written for an earlier original cast. The villagers are now the Panchayat-named twelve in [CAST.md](CAST.md), which also maps the old names to the new ones. The systems described here still apply.
+
 Structured seed values for all 12 villagers on Day 1. The reasons are in [RELATIONSHIPS.md](RELATIONSHIPS.md). Each directed table is read **row feels about column**.
 
 **Columns and rows are in this order:**

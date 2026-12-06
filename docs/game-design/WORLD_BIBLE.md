@@ -1,5 +1,7 @@
 # World Bible: Phulera
 
+> **Cast note:** this document was written for an earlier original cast. The villagers are now the Panchayat-named twelve in [CAST.md](CAST.md), which also maps the old names to the new ones. The systems described here still apply.
+
 How Phulera is built, where it sits, what it lives on, and what happened here before Day 1. Places are detailed in [VILLAGE_LOCATIONS.md](VILLAGE_LOCATIONS.md). People are in [CHARACTERS.md](CHARACTERS.md).
 
 ## 1. The village in one page

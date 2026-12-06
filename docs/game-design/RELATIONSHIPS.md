@@ -1,5 +1,7 @@
 # Relationships
 
+> **Cast note:** this document was written for an earlier original cast. The villagers are now the Panchayat-named twelve in [CAST.md](CAST.md), which also maps the old names to the new ones. The systems described here still apply.
+
 All 66 pairs among the twelve villagers, with the reason behind each. The numbers that seed the simulation are in [CHARACTER_RELATIONSHIP_MATRIX.md](CHARACTER_RELATIONSHIP_MATRIX.md); this document is the justification. If the two disagree, fix both in the same change.
 
 **Direction matters.** "A→B" is how A feels about B. Feelings are rarely symmetric.

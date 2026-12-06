@@ -1,10 +1,10 @@
 # Phulera
 
-A cozy, autonomous village simulation set in the fictional Gram Panchayat of Phulera. Twelve villagers with needs, jobs, memories and opinions meet, trade, fall out and spread rumors. Stories must emerge from real simulation events, never from canned lines. Tone: warm, sarcastic, Panchayat-style comedy-drama. All characters are original.
+A cozy, autonomous village simulation set in the fictional Gram Panchayat of Phulera. Twelve villagers with needs, jobs, memories and opinions meet, trade, fall out and spread rumors. Stories must emerge from real simulation events, never from canned lines. Tone: warm, sarcastic, Panchayat-style comedy-drama. The cast uses the character names of the *Panchayat* web series (the owner's decision); all dialogue, storylines and art are our own.
 
 Read `docs/ARCHITECTURE.md`, `docs/DESIGN.md` and `docs/DEVELOPMENT.md` before working.
 
-**Canonical lore lives in `docs/game-design/`** (start with `GAME_BIBLE.md`, then `CHARACTERS.md`, `INITIAL_WORLD_STATE.md`). It is the single source of truth for who the twelve villagers are, what has happened, who knows what, and which rumours and storylines are live. Code and copy must not contradict it. `src/data/villagers.ts`, `src/data/places.ts` and `src/data/relationships.ts`, and the intro text, still hold foundation placeholders from before the lore existed; replace them from the lore docs (contract changes first, see `EMERGENT_SIMULATION.md` section 11) rather than editing the lore to fit the placeholders.
+**Canonical lore lives in `docs/game-design/`.** Start with `CAST.md`: it is the source of truth for who the twelve villagers are and maps the older docs' names onto them. Then `GAME_BIBLE.md`, `INITIAL_WORLD_STATE.md` and the rest, which describe the systems and storylines (written for an earlier original cast; read their names through `CAST.md`). Code and copy must not contradict `CAST.md`. The simulation reads story roles from `src/data/roles.ts`, never hard-coded villager ids.
 
 ## Stack (decided, do not change silently)
 
@@ -84,4 +84,4 @@ Do not silently change the stack or architecture. All new work must keep Phulera
 ## Content rules
 
 - Keep the humour affectionate and sarcastic, never cruel or aimed at real people or groups.
-- No logos, names or likenesses of real shows or organisations. Phulera and its twelve villagers are original.
+- Character names follow the *Panchayat* web series (see `docs/game-design/CAST.md`). Do not copy the show's dialogue or scenes, use its logos, or draw actor likenesses. No logos or likenesses of real organisations.

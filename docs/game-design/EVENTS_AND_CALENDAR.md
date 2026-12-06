@@ -1,5 +1,7 @@
 # Events and Calendar
 
+> **Cast note:** this document was written for an earlier original cast. The villagers are now the Panchayat-named twelve in [CAST.md](CAST.md), which also maps the old names to the new ones. The systems described here still apply.
+
 The rhythm of Phulera: what repeats, what is seasonal, what is rare, and the conditions and consequences of each event. Day 1 is Monday, 9 June. Festival dates are approximate and moveable; the simulation should treat them as configurable, not as a religious reference.
 
 ## 1. The weekly and monthly rhythm

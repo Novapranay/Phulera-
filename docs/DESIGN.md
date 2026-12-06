@@ -27,13 +27,14 @@ Grid: 292px | 1fr | 372px, rows 92px | 1fr | 226px. Below 1280px the sidebars na
 ## Village canvas
 
 - Top-down with a slight oblique view on buildings (roof over front wall). Warm greens with soft tree clusters, dusty roads, terracotta and blue roofs.
-- Landmarks: Panchayat Bhavan with a flag and Devanagari sign, chai tapri with a red awning and steam, the banyan with its chabutra in the square, the water tank on stilts, the school, kirana store, tailor shop, workshop, dairy, bus stop, Mahesh's fields, street lamps, and Thursday haat stalls.
+- Landmarks: Panchayat Bhavan inside a white-washed compound wall (green gate, painted Devanagari office board, red wall slogans, flag, the Secretary's motorcycle), the tall overhead water tank with फुलेरा painted on it and a ladder to the rim, the hand pump at Pani Chowk, chai tapri with a red awning and a yellow चाय board, kirana with a yellow board, the banyan with its chabutra in the square, the school with its half-built wall, Pradhan Ji's house with a charpai, Vikas's house with the dripping tap, Binod's thatched hut, Banrakas's house with a red gate, tractor and banner, the Vidhayak's kothi with a white SUV, Madhav's house with a bicycle, the bus stop with a yellow-capped milestone, the fields with haystacks, electricity poles with sagging wires, street lamps, and Thursday haat stalls.
+- Signboards use road-sign yellow with black lettering (`--color-sign`, `--color-sign-ink`). The top-bar brand is a yellow road sign on two posts.
 - Selected villager gets a ring and a name tag. Speech bubbles show what people are saying or doing. Sleepers show as "Zz" at their door.
 - **Day and night** (`daylight.ts`): a warm wash at the golden hours, an indigo multiply tint at night, lamp and window glows, and rain streaks and clouds when it rains.
 
 ## Voice
 
-Sarcastic, affectionate, Hindi-English flavour. Empty states joke gently. Never mean, never about real people. All characters, names and art are original: the art direction notes were used for style only (flat outlined vectors, warm palette), not for characters or assets.
+Sarcastic, affectionate, Hindi-English flavour. Empty states joke gently. Never mean, never about real people. The cast uses the character names of the Panchayat web series at the project owner's request; every line of dialogue, storyline detail and piece of art is our own, drawn with canvas primitives, and no actor likenesses are depicted.
 
 ## Rules
 

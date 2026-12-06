@@ -1,5 +1,7 @@
 # Gossip and Rumors
 
+> **Cast note:** this document was written for an earlier original cast. The villagers are now the Panchayat-named twelve in [CAST.md](CAST.md), which also maps the old names to the new ones. The systems described here still apply.
+
 Gossip is a core mechanic. This document defines the 18 rumours already alive on Day 1 (with their truth, sources and believers) and the rules by which rumours travel and change.
 
 Fact ids (F01 to F20) are defined in [INITIAL_WORLD_STATE.md](INITIAL_WORLD_STATE.md). Rumour ids R01 to R18 are used by the data seed. Technical mapping to the `Rumor` contract is at the end.

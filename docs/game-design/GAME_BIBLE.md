@@ -1,5 +1,7 @@
 # Phulera: Game Bible
 
+> **Cast note:** this document was written for an earlier original cast. The villagers are now the Panchayat-named twelve in [CAST.md](CAST.md), which also maps the old names to the new ones. The systems described here still apply.
+
 **A village full of stories.** Twelve residents. Fourteen places. Thirteen live storylines. One shared history. Nobody is scripted.
 
 ## 1. What Phulera is
@@ -7,7 +9,7 @@
 Phulera is an autonomous village simulation set in a fictional gram panchayat in contemporary rural north India. You do not run the village. You **watch** twelve people live in it, and you discover the stories that grow from what they do, say, hear, remember and get wrong.
 
 **Genre:** social-life simulation, autonomous characters, village comedy-drama, emergent storytelling.
-**Atmosphere:** the warmth, bureaucracy, local politics and everyday humour of village life. Phulera is an original universe with original people. It draws on the *atmosphere* of Indian village comedy-drama; it does not reuse any show's characters, dialogue, plots or scenes.
+**Atmosphere:** the warmth, bureaucracy, local politics and everyday humour of village life. The villagers carry the character names of the *Panchayat* web series (see [CAST.md](CAST.md)). Everything they say and do here is our own: we do not reuse the show's dialogue, plots or scenes.
 
 ## 2. Design pillars
 

@@ -1,5 +1,7 @@
 # Memory and Diary
 
+> **Cast note:** this document was written for an earlier original cast. The villagers are now the Panchayat-named twelve in [CAST.md](CAST.md), which also maps the old names to the new ones. The systems described here still apply.
+
 Memory is what makes twelve agents into twelve people. This document defines what a memory is, how it forms, fades and bends, how it changes relationships, and how a diary is generated from it. The golden rule: **a villager can only remember or write what they actually saw, did or were told.**
 
 Related: [EMERGENT_SIMULATION.md](EMERGENT_SIMULATION.md) (the causality loop), [GOSSIP_AND_RUMORS.md](GOSSIP_AND_RUMORS.md) (how told information moves).

@@ -1,5 +1,7 @@
 # Village Locations
 
+> **Cast note:** this document was written for an earlier original cast. The villagers are now the Panchayat-named twelve in [CAST.md](CAST.md), which also maps the old names to the new ones. The systems described here still apply.
+
 Fourteen places: the twelve required locations plus Kamla's and Bhola's houses (the two political bases). Map and coordinates are in [WORLD_BIBLE.md](WORLD_BIBLE.md). Place ids match the suggested ids there.
 
 ## Walking times

@@ -1,4 +1,5 @@
 import type { SerializedSimulation, SimulationEngine } from '../contracts/index.ts';
+import { VILLAGERS } from '../data/villagers.ts';
 
 export const SAVE_KEY = 'phulera:save:v2';
 
@@ -26,6 +27,10 @@ export function loadSimulation(storage: KeyValueStorage): SerializedSimulation |
     if (typeof parsed !== 'object' || parsed === null) return null;
     const data = parsed as Partial<SerializedSimulation>;
     if (data.version !== 2 || typeof data.seed !== 'number' || !data.world) return null;
+    // A save from an earlier cast cannot be resumed: start a fresh village instead of crashing.
+    const saved = (data.world as unknown as { villagers?: { id?: unknown }[] }).villagers ?? [];
+    const cast = new Set(VILLAGERS.map((v) => v.id));
+    if (saved.length !== cast.size || saved.some((v) => typeof v.id !== 'string' || !cast.has(v.id))) return null;
     return data as SerializedSimulation;
   } catch {
     return null;

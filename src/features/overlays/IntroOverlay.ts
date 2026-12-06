@@ -20,9 +20,9 @@ export function IntroOverlay(ui: UiStore): Component {
       h(
         'p',
         { class: 'intro__text' },
-        'Twelve villagers. One Sarpanch with a secret. One Secretary with a transfer application in his drawer. A water tank that has been dry for nineteen days.',
+        'Twelve villagers. A Pradhan with a secret, and a Pradhan-pati who says “ho jayega”. A Sachiv studying for his way out. Banrakas counting votes. A water tank that has been dry for nineteen days.',
       ),
-      h('p', { class: 'intro__text' }, 'Nobody is scripted. They work, eat, trade, fall out, make up and pass on rumours that change with every telling. Click anyone to see how they feel about the rest, and read the diary they wrote from what really happened.'),
+      h('p', { class: 'intro__text' }, 'Nobody is scripted. They work, drink chai, fall out, make up and pass on rumours that change with every telling. Click anyone to see how they feel about the rest, and read the diary they wrote from what really happened.'),
       enter,
       h('p', { class: 'intro__hint' }, 'Any resemblance to your own village is purely a coincidence.'),
     ),

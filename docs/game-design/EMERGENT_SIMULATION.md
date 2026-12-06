@@ -1,5 +1,7 @@
 # Emergent Simulation
 
+> **Cast note:** this document was written for an earlier original cast. The villagers are now the Panchayat-named twelve in [CAST.md](CAST.md), which also maps the old names to the new ones. The systems described here still apply.
+
 The rules that let stories emerge without being scripted. This is the design for Developer 2's work; it is deliberately concrete so it can be turned into code and tests. Nothing here is implemented yet.
 
 Related: [MEMORY_AND_DIARY.md](MEMORY_AND_DIARY.md), [GOSSIP_AND_RUMORS.md](GOSSIP_AND_RUMORS.md), [DAILY_LIFE.md](DAILY_LIFE.md), [STORYLINES.md](STORYLINES.md).

@@ -1,5 +1,6 @@
 import type { Rumor, RumorHolder, VillagerId, PlaceId } from '../contracts/index.ts';
 import { RUMOR_SEEDS } from '../data/rumors.ts';
+import { CREDULOUS } from '../data/roles.ts';
 import { affinityTo, nudge, profileOf, relOf, remember, type SimContext } from './world.ts';
 import { clamp, lowerFirst, nameOf, stripEndPunctuation } from './util.ts';
 
@@ -97,7 +98,7 @@ export function retell(
   let belief = 0.55 * trustInTeller + 0.35 * plausibility + 0.1;
   if (valenceOf(rumor) < 0) belief += toSubjectL < -0.2 ? 0.18 : toSubjectL > 0.45 ? -0.2 : 0;
   if (listener.personality.honesty > 0.85) belief -= 0.12;
-  if (listenerId === 'mahesh') belief += 0.1;
+  if (listenerId === CREDULOUS) belief += 0.1;
   belief = clamp(belief + (rng.next() - 0.5) * 0.12, 0.05, 0.95);
   const believed = belief > 0.45;
 

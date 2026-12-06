@@ -1,5 +1,6 @@
 import type { OpenIssue, VillagerState } from '../contracts/index.ts';
 import { MINUTES_PER_DAY } from './clock.ts';
+import { CHALLENGER, FIXER, HEAD, HOME_FIX_ASKER, HOME_FIX_PLACE, PRADHAN_PATI, SECRETARY } from '../data/roles.ts';
 import { clamp, nameOf } from './util.ts';
 import { isRaining } from './weather.ts';
 import { nudge, relOf, remember, stateOf, type MutableWorld, type SimContext } from './world.ts';
@@ -36,19 +37,21 @@ function praise(ctx: SimContext, doerId: string, event: string, text: (name: str
 /** Runs every tick. Cheap checks only. */
 export function tickIssues(ctx: SimContext): void {
   const { world } = ctx;
-  const raghav = stateOf(world, 'raghav');
-  const gopal = stateOf(world, 'gopal');
+  const secretary = stateOf(world, SECRETARY);
+  const fixer = stateOf(world, FIXER);
+  const S = nameOf(SECRETARY);
+  const F = nameOf(FIXER);
 
-  // The certificate moves while Raghav is actually working at the Bhavan.
+  // The certificate moves while the Secretary is actually working at the Bhavan.
   const uc = issue(world, 'uc');
-  if (!uc.resolved && raghav.placeId === 'panchayat-bhavan' && raghav.activity === 'working' && raghav.talkTicks === 0) {
+  if (!uc.resolved && secretary.placeId === 'panchayat-bhavan' && secretary.activity === 'working' && secretary.talkTicks === 0) {
     uc.progress = clamp(uc.progress + UC_PER_WORKING_MINUTE);
     if (uc.progress >= 1) {
       uc.resolved = true;
-      uc.text = 'Raghav filed the Utilization Certificate before the deadline.';
-      ctx.emit('issue', 'Raghav files the water-fund Utilization Certificate before the deadline. The Bhavan exhales.', {
+      uc.text = `${S} filed the Utilization Certificate before the deadline.`;
+      ctx.emit('issue', `${S} files the water-fund Utilization Certificate before the deadline. The Bhavan exhales.`, {
         placeId: 'panchayat-bhavan',
-        participantIds: ['raghav'],
+        participantIds: [SECRETARY],
         importance: 0.85,
       });
     }
@@ -70,25 +73,25 @@ export function tickIssues(ctx: SimContext): void {
     }
   }
 
-  // Gopal on a repair job.
-  const job = gopal.errand;
-  if (job?.reason === 'repair' && gopal.placeId === job.placeId && gopal.talkTicks === 0) {
+  // The fixer on a repair job.
+  const job = fixer.errand;
+  if (job?.reason === 'repair' && fixer.placeId === job.placeId && fixer.talkTicks === 0) {
     if (job.label.includes('hand pump')) {
       world.internal.pumpWork += 1;
       const pump = issue(world, 'pump');
       pump.progress = clamp(world.internal.pumpWork / PUMP_WORK_NEEDED);
       if (!pump.resolved && world.internal.pumpWork >= PUMP_WORK_NEEDED) {
         pump.resolved = true;
-        pump.text = 'Gopal mended the hand pump. It works. Nobody can quite believe it.';
-        gopal.errand = null;
-        gopal.worry = clamp(gopal.worry - 0.2);
-        const e = ctx.emit('issue', 'Gopal finally mends the hand pump at Pani Chowk. People stand and watch it work, just to be sure.', {
+        pump.text = `${F} got the hand pump mended. It works. Nobody can quite believe it.`;
+        fixer.errand = null;
+        fixer.worry = clamp(fixer.worry - 0.2);
+        const e = ctx.emit('issue', `${F} finally gets the hand pump at Pani Chowk working. People stand and watch it pump, just to be sure.`, {
           placeId: 'pani-chowk',
-          participantIds: ['gopal'],
+          participantIds: [FIXER],
           importance: 0.9,
         });
         remember(world, {
-          villagerId: 'gopal',
+          villagerId: FIXER,
           kind: 'E',
           eventId: e.id,
           valence: 0.8,
@@ -97,41 +100,42 @@ export function tickIssues(ctx: SimContext): void {
           placeId: 'pani-chowk',
           text: 'I fixed the hand pump. Today, not tomorrow. It felt strange and good.',
         });
-        praise(ctx, 'gopal', e.id, (n) => `${n} finally fixed the hand pump at Pani Chowk. I did not think I would see the day.`);
+        praise(ctx, FIXER, e.id, (n) => `${n} finally fixed the hand pump at Pani Chowk. I did not think I would see the day.`);
       }
-    } else if (job.label.includes('cooler')) {
+    } else if (job.label.includes('tap')) {
       world.internal.coolerWork += 1;
       if (!world.internal.coolerDone && world.internal.coolerWork >= COOLER_WORK_NEEDED) {
         world.internal.coolerDone = true;
-        gopal.errand = null;
-        gopal.worry = clamp(gopal.worry - 0.1);
-        const savitri = stateOf(world, 'savitri');
-        savitri.anger = 0;
-        nudge(world, 'savitri', 'gopal', { affinity: 0.1, trust: 0.08 });
-        const e = ctx.emit('issue', 'Gopal fixes Savitri’s cooler. She checks it twice, then nods once.', {
-          placeId: 'dairy',
-          participantIds: ['gopal', 'savitri'],
+        fixer.errand = null;
+        fixer.worry = clamp(fixer.worry - 0.1);
+        const asker = stateOf(world, HOME_FIX_ASKER);
+        const K = nameOf(HOME_FIX_ASKER);
+        asker.anger = 0;
+        nudge(world, HOME_FIX_ASKER, FIXER, { affinity: 0.1, trust: 0.08 });
+        const e = ctx.emit('issue', `${F} finally fixes the leaking tap at home. ${K} turns it on and off twice, then nods once.`, {
+          placeId: HOME_FIX_PLACE,
+          participantIds: [FIXER, HOME_FIX_ASKER],
           importance: 0.8,
         });
         remember(world, {
-          villagerId: 'savitri',
+          villagerId: HOME_FIX_ASKER,
           kind: 'E',
           eventId: e.id,
           valence: 0.6,
           salience: 0.8,
-          subjectIds: ['gopal'],
-          placeId: 'dairy',
-          text: 'Gopal fixed the cooler himself, with no excuse attached. I may owe him an apology for the tone.',
+          subjectIds: [FIXER],
+          placeId: HOME_FIX_PLACE,
+          text: `${F} fixed the tap himself, with no excuse attached. I may owe him an apology for the tone.`,
         });
         remember(world, {
-          villagerId: 'gopal',
+          villagerId: FIXER,
           kind: 'E',
           eventId: e.id,
           valence: 0.6,
           salience: 0.8,
-          subjectIds: ['savitri'],
-          placeId: 'dairy',
-          text: 'I kept my promise to Savitri Madam, late but whole. She nodded once. That is high praise from her.',
+          subjectIds: [HOME_FIX_ASKER],
+          placeId: HOME_FIX_PLACE,
+          text: `I kept my promise to ${K}, late but whole. She nodded once. That is high praise at home.`,
         });
       }
     }
@@ -150,8 +154,8 @@ export function refreshIssues(ctx: SimContext): void {
     pump.severity = clamp(0.5 + 0.02 * day + world.internal.pumpPressure * 0.2, 0, 0.95);
     pump.text = `The hand pump at Pani Chowk lost its handle ${days} days ago. ${
       world.internal.pumpPressure > 0.6
-        ? 'Everyone has asked Gopal. Gopal has said tomorrow.'
-        : 'Gopal said he would fix it tomorrow.'
+        ? `Everyone has asked ${nameOf(FIXER)}. ${nameOf(FIXER)} has said tomorrow.`
+        : `${nameOf(FIXER)} said the office would see to it tomorrow.`
     }`;
   }
 
@@ -172,7 +176,7 @@ export function refreshIssues(ctx: SimContext): void {
       left < 0
         ? 'The Utilization Certificate is overdue. The Block office has started asking questions.'
         : `The Utilization Certificate for the water fund is due on Day 22 (${left} day${left === 1 ? '' : 's'} left). ${
-            uc.progress < 0.5 ? 'The numbers do not add up yet.' : 'Raghav is nearly through the figures.'
+            uc.progress < 0.5 ? 'The numbers do not add up yet.' : `${nameOf(SECRETARY)} is nearly through the figures.`
           }`;
   }
 
@@ -189,10 +193,11 @@ export function refreshIssues(ctx: SimContext): void {
   for (const v of world.villagers) {
     let target = 0.12;
     for (const i of world.issues) if (!i.resolved && i.stakeholderIds.includes(v.id)) target += i.severity * 0.2;
-    if (v.id === 'kamla') target += 0.45 * ex;
-    if (v.id === 'raghav') target += 0.3 * ex;
-    if (v.id === 'gopal' && !pump.resolved) target += world.internal.pumpPressure * 0.3;
-    if (v.id === 'bhola') target += 0.15;
+    if (v.id === HEAD) target += 0.45 * ex;
+    if (v.id === PRADHAN_PATI) target += 0.3 * ex;
+    if (v.id === SECRETARY) target += 0.3 * ex;
+    if (v.id === FIXER && !pump.resolved) target += world.internal.pumpPressure * 0.3;
+    if (v.id === CHALLENGER) target += 0.15;
     v.worry = clamp(v.worry + (clamp(target) - v.worry) * 0.2);
   }
 

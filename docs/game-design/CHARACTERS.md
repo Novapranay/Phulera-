@@ -1,5 +1,7 @@
 # Characters: the twelve founding villagers
 
+> **Cast note:** this document was written for an earlier original cast. The villagers are now the Panchayat-named twelve in [CAST.md](CAST.md), which also maps the old names to the new ones. The systems described here still apply.
+
 Canon sheet for the cast. All twelve are original characters. Ages, jobs and ties here are the single source of truth; every other document must agree with this one.
 
 **Reading guide.** `id` is the slug used in data and code. Money is in rupees. "Day -n" means n days before Day 1 (Monday, 9 June). "Y-n" means n years before the present. Time grids are in [DAILY_LIFE.md](DAILY_LIFE.md). Pair histories are in [RELATIONSHIPS.md](RELATIONSHIPS.md).

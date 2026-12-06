@@ -1,5 +1,7 @@
 # Narrative Guidelines
 
+> **Cast note:** this document was written for an earlier original cast. The villagers are now the Panchayat-named twelve in [CAST.md](CAST.md), which also maps the old names to the new ones. The systems described here still apply.
+
 How Phulera sounds. These rules apply to anything a player reads: the event feed, rumour lines, relationship opinions, diaries, UI copy, and the intro.
 
 ## 1. Tone
@@ -21,7 +23,7 @@ Warm, dry and a little cheeky. Everyday humour first, light political satire sec
 
 ## 3. Originality rules
 
-Phulera is an original universe inspired by the atmosphere of village comedy-drama.
+Phulera borrows its cast's names from the *Panchayat* web series (see [CAST.md](CAST.md)); its stories, lines and events are our own.
 
 - **Do not** use characters, names, catchphrases, dialogue, plots or scenes from any existing show.
 - **Do not** name a character after a known fictional character.

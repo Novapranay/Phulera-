@@ -19,20 +19,21 @@ const STATIC_RESOLUTION = 2.6;
 
 /** Short label shown over each place. */
 const LABELS: Record<string, { text: string; dx: number; dy: number }> = {
-  'panchayat-bhavan': { text: 'Panchayat Bhavan', dx: 0, dy: 62 },
-  'kamla-house': { text: 'Kamla’s House', dx: 0, dy: 64 },
-  school: { text: 'Primary School', dx: 0, dy: 70 },
-  'pani-chowk': { text: 'Water Tank', dx: -10, dy: 74 },
-  'harish-house': { text: 'Harish’s House', dx: 0, dy: 64 },
+  'panchayat-bhavan': { text: 'Panchayat Bhavan', dx: 0, dy: 132 },
+  'dubey-house': { text: 'Pradhan Ji’s House', dx: 0, dy: 70 },
+  school: { text: 'Primary School', dx: 0, dy: 124 },
+  'pani-chowk': { text: 'Water Tank', dx: -14, dy: 114 },
+  'prahlad-house': { text: 'Prahlad’s House', dx: 0, dy: 70 },
   square: { text: 'Village Square', dx: 0, dy: 112 },
-  kirana: { text: 'Kirana Store', dx: 0, dy: 64 },
-  'chai-tapri': { text: 'Chai Tapri', dx: 0, dy: 60 },
-  'tailor-shop': { text: 'Tailor Shop', dx: 0, dy: 64 },
-  workshop: { text: 'Workshop', dx: 0, dy: 64 },
-  'bus-stop': { text: 'Bus Stop', dx: 0, dy: 50 },
-  'bhola-house': { text: 'Bhola’s House', dx: 0, dy: 70 },
-  dairy: { text: 'Dairy', dx: 0, dy: 66 },
-  'mahesh-farm': { text: 'Mahesh’s Farm', dx: 0, dy: 112 },
+  kirana: { text: 'Kirana Store', dx: 0, dy: 68 },
+  'chai-tapri': { text: 'Chai Tapri', dx: 0, dy: 66 },
+  'vikas-house': { text: 'Vikas’s House', dx: 0, dy: 64 },
+  'binod-house': { text: 'Binod’s House', dx: 0, dy: 64 },
+  'bus-stop': { text: 'Bus Stop', dx: 0, dy: 54 },
+  'mla-kothi': { text: 'Vidhayak’s Kothi', dx: 0, dy: 72 },
+  'banrakas-house': { text: 'Banrakas’s House', dx: 0, dy: 84 },
+  'madhav-house': { text: 'Madhav’s House', dx: 0, dy: 70 },
+  'village-fields': { text: 'Village Fields', dx: 0, dy: 140 },
 };
 
 const PROFILE_BY_ID = new Map(VILLAGERS.map((v, i) => [v.id, { profile: v, index: i }]));

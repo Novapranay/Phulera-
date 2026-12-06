@@ -1,5 +1,7 @@
 # Panchayat System
 
+> **Cast note:** this document was written for an earlier original cast. The villagers are now the Panchayat-named twelve in [CAST.md](CAST.md), which also maps the old names to the new ones. The systems described here still apply.
+
 How Phulera's village government works in the game. Simplified for play; it is not a legal guide. The structure follows the real shape of a gram panchayat (an elected head, an elected deputy, a government secretary, ward members, a village assembly, a block office above) with game-friendly numbers.
 
 ## 1. Roles

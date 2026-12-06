@@ -9,12 +9,14 @@ import type {
   VillagerState,
 } from '../contracts/index.ts';
 import { requirePlace } from '../data/places.ts';
+import { FIXER, HEAD, HOME_FIX_ASKER, HOME_FIX_JOB, HOME_FIX_PLACE, PRADHAN_PATI, SECRETARY, WALL_THANKER, isOfficial } from '../data/roles.ts';
+import { WATER_FUND_RUMOR } from '../data/rumors.ts';
 import { setOpinion, type OpinionTag } from './opinions.ts';
 import { chooseRumor, describeChange, heatOf, holderOf, retell, spawnRumor, valenceOf } from './rumors.ts';
 import { atPlace, clamp, lowerFirst, nameOf, stripEndPunctuation } from './util.ts';
 import { affinityTo, nudge, profileOf, relOf, remember, stateOf, type MutableWorld, type SimContext } from './world.ts';
 
-type TopicKind = 'smalltalk' | 'rumor' | 'confront' | 'issue' | 'repair' | 'debt' | 'trade' | 'argue' | 'reconcile';
+type TopicKind = 'smalltalk' | 'rumor' | 'confront' | 'issue' | 'repair' | 'debt' | 'argue' | 'reconcile';
 
 interface Outcome {
   kind: SimEventKind;
@@ -42,18 +44,18 @@ interface Outcome {
 }
 
 const INTERESTS: Record<VillagerId, readonly string[]> = {
-  raghav: ['the state exam syllabus', 'a form that needs six signatures', 'why English still matters', 'the stray dog he calls Audit'],
-  kamla: ['the next ward visit', 'who still has no ration card', 'wedding season', 'the old register on her table'],
-  bhola: ['the tractor rental rates', 'the bus timings', 'what the janta is saying', 'the next election'],
-  ramesh: ['last night’s cricket score', 'the price of milk', 'an old film song', 'who sat where at the tapri'],
-  mahesh: ['the wheat stubble', 'when the rain will come', 'seed prices', 'the canal gate'],
-  sunita: ['the leaking school roof', 'books for the children', 'the new term', 'handwriting'],
-  chhotelal: ['the price of onions', 'Thursday’s haat', 'what sells and what sits', 'rising rates'],
-  gopal: ['a fan that works only on Tuesdays', 'why wires are never labelled', 'a stubborn compressor', 'his bicycle toolbox'],
-  meena: ['a bride’s blouse', 'festival fabric', 'her son’s school', 'a new stitch pattern'],
-  harish: ['how the post used to travel', 'a letter from 1989', 'the old banyan', 'the good old rates'],
-  pintu: ['a video everyone is sharing', 'the exam form', 'how to get to Lucknow', 'a song he cannot stop humming'],
-  savitri: ['the price of fodder', 'buffalo health', 'the milk rates', 'a calf’s name'],
+  abhishek: ['the exam syllabus', 'a form that needs six signatures', 'the power cut schedule', 'Sachiv ji’s motorcycle that will not start'],
+  brij_bhushan: ['how things were done in the old days', 'who came to touch his feet', 'the next block office visit', 'a proper wedding feast'],
+  manju_devi: ['the next ward visit', 'who still has no ration card', 'the gas cylinder queue', 'the register on her table'],
+  vikas: ['the office almirah', 'a cricket match on Vikas’s phone', 'Sachiv ji’s mood today', 'the best samosa in the block'],
+  prahlad: ['the wheat in the fields', 'when the rain will come', 'the old days at the Bhavan', 'keeping quiet when it matters'],
+  rinki: ['a book she is reading', 'what comes after her degree', 'the evening view from the tank', 'Manju Devi’s first year as Pradhan'],
+  bhushan: ['what the janta is really saying', 'the next election', 'the Dubeys’ latest mistake', 'a slogan Banrakas is drafting'],
+  kranti_devi: ['who in the ward needs a ration card', 'the women’s self-help group', 'the next election', 'being taken seriously'],
+  binod: ['what he heard at the bus stop', 'a video everyone is sharing', 'Banrakas’s plans', 'a job in the city'],
+  mla_chandrakishore: ['the road project', 'which village voted how', 'the next rally', 'a contractor who owes Vidhayak ji a favour'],
+  madhav: ['who went to whose house', 'the bus timings', 'what is written in Madhav’s notebook', 'the kirana’s new stock'],
+  khushboo: ['the water queue', 'the price of vegetables', 'the leaking tap', 'Vikas’s long hours'],
 };
 const GENERIC = ['the heat', 'the price of everything', 'the bus being late', 'a wedding in the next village', 'who is selling what'];
 const VERBS = ['talk about', 'chat about', 'swap stories about', 'grumble about', 'trade opinions on'];
@@ -67,17 +69,9 @@ const QUARRELS = [
   'what was said last week',
 ];
 
-const SHOPS: Record<string, { owner: VillagerId; items: readonly string[]; price: readonly [number, number]; food: boolean }> = {
-  'chai-tapri': { owner: 'ramesh', items: ['two cups of chai', 'chai and biscuits', 'a samosa and a glass of tea'], price: [10, 25], food: true },
-  kirana: { owner: 'chhotelal', items: ['sugar and tea leaves', 'atta and dal', 'a packet of salt', 'a bottle of mustard oil'], price: [40, 260], food: false },
-  dairy: { owner: 'savitri', items: ['a litre of milk', 'a pot of curd'], price: [30, 70], food: true },
-  'tailor-shop': { owner: 'meena', items: ['a blouse alteration', 'a kurta to be stitched'], price: [150, 500], food: false },
-  workshop: { owner: 'gopal', items: ['a repaired table fan', 'a new switchboard'], price: [60, 300], food: false },
-};
 
 const at = atPlace;
 
-const isOfficial = (id: VillagerId): boolean => id === 'kamla' || id === 'raghav';
 
 function isFree(v: VillagerState, tick: number, strict: boolean): boolean {
   if (v.talkTicks > 0 || v.path.length > 0 || v.activity === 'sleeping' || v.placeId === null) return false;
@@ -136,7 +130,7 @@ function rumorTalk(ctx: SimContext, a: VillagerState, b: VillagerState, rumor: R
     kind: 'rumor-shared',
     topic: 'rumor',
     summary: `${nameOf(a.id)} tells ${nameOf(b.id)}: “${stripEndPunctuation(r.text)}.” (Version ${r.version + 1}${note}.${first})`,
-    importance: clamp(0.5 + 0.08 * r.version + (rumor.subjectId === 'kamla' ? 0.1 : 0)),
+    importance: clamp(0.5 + 0.08 * r.version + (rumor.subjectId === HEAD ? 0.1 : 0)),
     activity: 'gossiping',
     bubble: 'talk',
     label: `a rumour about ${nameOf(rumor.subjectId)}`,
@@ -162,7 +156,7 @@ function confront(ctx: SimContext, a: VillagerState, b: VillagerState, rumor: Ru
   const pb = profileOf(b.id);
   const pa = profileOf(a.id);
   const exposure = world.internal.exposure;
-  const secretive = b.id === 'kamla' && rumor.code === 'R01';
+  const secretive = b.id === HEAD && rumor.code === WATER_FUND_RUMOR;
   const mode: 'evade' | 'admit' | 'deny' = !truthful
     ? 'deny'
     : secretive
@@ -188,7 +182,7 @@ function confront(ctx: SimContext, a: VillagerState, b: VillagerState, rumor: Ru
     nudge(world, a.id, b.id, { affinity: -0.04, trust: -0.07 });
     a.anger = clamp(a.anger + 0.15 + 0.2 * pa.personality.temper);
     b.worry = clamp(b.worry + 0.1);
-    if (rumor.code === 'R01') world.internal.exposure = clamp(world.internal.exposure + 0.015);
+    if (rumor.code === WATER_FUND_RUMOR) world.internal.exposure = clamp(world.internal.exposure + 0.015);
     summary = `${nameOf(a.id)} asks ${nameOf(b.id)} straight out ${place}: ${quote} ${nameOf(b.id)} offers tea and changes the subject.`;
     textA = `I asked ${nameOf(b.id)} straight out ${place}. I got a cup of tea and no answer.`;
     textB = `${nameOf(a.id)} asked me about it ${place}. I did not answer. I do not know how long I can keep doing that.`;
@@ -208,7 +202,7 @@ function confront(ctx: SimContext, a: VillagerState, b: VillagerState, rumor: Ru
     }
     nudge(world, a.id, b.id, { trust: truthful && valenceOf(rumor) < -0.4 ? -0.03 : 0.03, respect: 0.04, affinity: -0.01 });
     b.worry = clamp(b.worry + 0.06);
-    if (rumor.code === 'R01') world.internal.exposure = clamp(world.internal.exposure + 0.02);
+    if (rumor.code === WATER_FUND_RUMOR) world.internal.exposure = clamp(world.internal.exposure + 0.02);
     summary = `${nameOf(a.id)} asks ${nameOf(b.id)} about it ${place}. ${nameOf(b.id)} admits part of it: “${stripEndPunctuation(rumor.ladder[0] as string)}.”`;
     textA = `I asked ${nameOf(b.id)} ${place}, and got a straight answer. It was less than the gossip and more than I wanted.`;
     textB = `${nameOf(a.id)} asked me ${place}. I told the truth, or most of it. It was easier than I expected.`;
@@ -276,9 +270,9 @@ function issueTalk(ctx: SimContext, a: VillagerState, b: VillagerState, issue: O
   } else if (issue.id === 'pump') {
     world.internal.pumpPressure = clamp(world.internal.pumpPressure + 0.07);
     if (isOfficial(b.id)) {
-      const answer = b.id === 'raghav' ? 'Raghav says the file is “pending”.' : 'Kamla promises the Bhavan will look into it.';
+      const answer = b.id === SECRETARY ? `${B} says the file is “pending”.` : `${B} promises the Bhavan will look into it.`;
       summary = `${A} asks ${B} ${place} when the hand pump at Pani Chowk will be mended. ${answer}`;
-      textA = `I asked ${B} ${place} about the hand pump. ${answer.replace(/^(\w+) (says|promises)/, 'They $2')}`;
+      textA = `I asked ${B} ${place} about the hand pump. ${answer.replace(/^\S+ (says|promises)/, 'They $1')}`;
       textB = `${A} asked me ${place} about the hand pump. I gave the answer I always give.`;
       opinion = 'promised';
       valence = -0.3;
@@ -294,10 +288,10 @@ function issueTalk(ctx: SimContext, a: VillagerState, b: VillagerState, issue: O
     textB = `${A} and I counted the dry days ${place}. The number only goes one way.`;
     valence = -0.3;
   } else if (issue.id === 'wall') {
-    if (a.id === 'sunita' && (b.id === 'kamla' || b.id === 'chhotelal' || b.id === 'raghav')) {
-      summary = `Sunita thanks ${B} ${place} for the new school wall. ${B} looks at the ground.`;
+    if (a.id === WALL_THANKER && (b.id === HEAD || b.id === PRADHAN_PATI || b.id === SECRETARY)) {
+      summary = `${A} thanks ${B} ${place} for the new school wall. ${B} looks at the ground.`;
       textA = `I thanked ${B} for the school wall ${place}. ${B} looked uncomfortable. Modesty, probably.`;
-      textB = `Sunita thanked me for the school wall ${place}. I smiled. I know who really paid for it.`;
+      textB = `${A} thanked me for the school wall ${place}. I smiled. I know who really paid for it.`;
       b.worry = clamp(b.worry + 0.05);
       valence = 0.1;
     } else {
@@ -307,9 +301,9 @@ function issueTalk(ctx: SimContext, a: VillagerState, b: VillagerState, issue: O
       world.internal.exposure = clamp(world.internal.exposure + 0.004);
     }
   } else {
-    summary = `${A} and ${B} talk about ${issue.title.toLowerCase()} ${place}.`;
-    textA = `${B} and I talked about ${issue.title.toLowerCase()} ${place}.`;
-    textB = `${A} and I talked about ${issue.title.toLowerCase()} ${place}.`;
+    summary = `${A} and ${B} talk about the ${issue.title.toLowerCase()} ${place}.`;
+    textA = `${B} and I talked about the ${issue.title.toLowerCase()} ${place}.`;
+    textB = `${A} and I talked about the ${issue.title.toLowerCase()} ${place}.`;
   }
   open = false;
   nudge(world, a.id, b.id, { familiarity: 0.005 });
@@ -336,30 +330,31 @@ function issueTalk(ctx: SimContext, a: VillagerState, b: VillagerState, issue: O
 function repairTalk(ctx: SimContext, a: VillagerState, b: VillagerState): Outcome {
   const { world, rng } = ctx;
   const A = nameOf(a.id);
+  const F = nameOf(b.id);
   const place = at(a.placeId);
-  const cooler = a.id === 'savitri';
+  const cooler = a.id === HOME_FIX_ASKER;
   if (cooler) world.internal.coolerAsks += 1;
   else world.internal.pumpPressure = clamp(world.internal.pumpPressure + 0.15);
-  const job = cooler ? 'the cooler' : 'the hand pump';
+  const job = cooler ? HOME_FIX_JOB : 'the hand pump';
   const excuse = rng.pick(['“Kal pakka.”', '“Just one part missing, then it is done.”', '“Parso at the latest.”', '“I was just about to go.”']);
   b.worry = clamp(b.worry + 0.08);
   nudge(world, a.id, b.id, { trust: -0.03, respect: -0.01 });
   if (cooler) a.anger = clamp(a.anger + 0.2);
-  const placeKey = cooler ? 'dairy' : 'pani-chowk';
+  const placeKey = cooler ? HOME_FIX_PLACE : 'pani-chowk';
   if (cooler && world.internal.coolerAsks >= 3 && !world.internal.coolerDone && !b.errand) {
-    b.errand = { placeId: 'dairy', targetId: null, activity: 'working', label: 'Fixing Savitri’s cooler', until: world.tick + 240, reason: 'repair' };
+    b.errand = { placeId: HOME_FIX_PLACE, targetId: null, activity: 'working', label: 'Fixing the leaking tap at home', until: world.tick + 240, reason: 'repair' };
   } else if (!cooler && world.internal.pumpPressure > 0.5 && !b.errand && world.issues.some((i) => i.id === 'pump' && !i.resolved)) {
     b.errand = { placeId: placeKey, targetId: null, activity: 'working', label: 'Fixing the hand pump', until: world.tick + 240, reason: 'repair' };
   }
   return {
     kind: 'conversation',
     topic: 'repair',
-    summary: `${A} reminds Gopal about ${job} ${place}. Gopal says ${excuse}`,
+    summary: `${A} reminds ${F} about ${job} ${place}. ${F} says ${excuse}`,
     importance: cooler ? 0.55 : 0.5,
     activity: 'chatting',
     bubble: 'alert',
     label: `${job} that is still not fixed`,
-    textA: `I asked Gopal about ${job} ${place}. He said ${excuse} I have heard that before.`,
+    textA: `I asked ${F} about ${job} ${place}. He said ${excuse} I have heard that before.`,
     textB: `${A} asked about ${job} ${place}. I said ${excuse} I meant it. I always mean it.`,
     kindB: 'M',
     valA: -0.35,
@@ -414,12 +409,12 @@ function debtTalk(ctx: SimContext, a: VillagerState, b: VillagerState): Outcome 
   return {
     kind: 'conversation',
     topic: 'debt',
-    summary: `${A} reminds ${B} about the ledger ${place}. ${B} asks for another week.`,
+    summary: `${A} reminds ${B} about what he owes ${place}. ${B} asks for another week.`,
     importance: 0.55,
     activity: 'chatting',
     bubble: 'alert',
     label: 'what is owed',
-    textA: `I reminded ${B} about the ledger ${place}. Another week, he says. I wrote it down.`,
+    textA: `I reminded ${B} about what he owes ${place}. Another week, he says. I will remember.`,
     textB: `${A} reminded me about the ledger ${place}. I asked for another week. My face was hot.`,
     kindB: 'E',
     valA: -0.2,
@@ -429,47 +424,6 @@ function debtTalk(ctx: SimContext, a: VillagerState, b: VillagerState): Outcome 
     open: true,
     opinionA: 'late',
     opinionB: 'late',
-  };
-}
-
-function tradeTalk(ctx: SimContext, a: VillagerState, b: VillagerState): Outcome | null {
-  const { world, rng } = ctx;
-  const shop = a.placeId ? SHOPS[a.placeId] : undefined;
-  if (!shop || shop.owner !== b.id) return null;
-  const item = rng.pick(shop.items);
-  let price = rng.int(shop.price[0], shop.price[1]);
-  const A = nameOf(a.id);
-  const B = nameOf(b.id);
-  const place = at(a.placeId);
-  let summary: string;
-  if (a.money >= price) {
-    a.money -= price;
-    b.money += price;
-    summary = `${A} buys ${item} from ${B} (₹${price}) ${place}.`;
-  } else {
-    price = 0;
-    summary = `${A} takes ${item} from ${B} ${place} and says “put it on the tab.”`;
-  }
-  if (shop.food) a.needs.hunger = clamp(a.needs.hunger + 0.15);
-  nudge(world, a.id, b.id, { familiarity: 0.004, affinity: 0.006 });
-  return {
-    kind: 'trade',
-    topic: 'trade',
-    summary,
-    importance: 0.12,
-    activity: 'chatting',
-    bubble: 'talk',
-    label: 'the day’s business',
-    textA: `I bought ${item} from ${B} ${place}. ${price ? 'Paid in full.' : 'On the tab again.'}`,
-    textB: `${A} bought ${item} ${place}. ${price ? `₹${price} in the till.` : 'Another line in the tab.'}`,
-    kindB: 'E',
-    valA: 0.1,
-    valB: 0.1,
-    salA: 0.15,
-    salB: 0.15,
-    open: false,
-    opinionA: 'bought',
-    opinionB: 'bought',
   };
 }
 
@@ -568,8 +522,8 @@ function pickAndResolve(ctx: SimContext, a: VillagerState, b: VillagerState, for
   }
 
   const pumpOpen = world.issues.some((i) => i.id === 'pump' && !i.resolved);
-  if (b.id === 'gopal' && a.id !== 'gopal') {
-    const coolerWanted = a.id === 'savitri' && !world.internal.coolerDone;
+  if (b.id === FIXER && a.id !== FIXER) {
+    const coolerWanted = a.id === HOME_FIX_ASKER && !world.internal.coolerDone;
     const pumpWanted = pumpOpen && world.issues.find((i) => i.id === 'pump')?.stakeholderIds.includes(a.id);
     if (coolerWanted || pumpWanted) {
       options.push({ weight: forced === 'repair' ? 100 : coolerWanted ? 2.5 : 2, run: () => repairTalk(ctx, a, b) });
@@ -587,13 +541,10 @@ function pickAndResolve(ctx: SimContext, a: VillagerState, b: VillagerState, for
   }
 
   const debtKey = `debt:${a.id}>${b.id}`;
-  if (a.id === 'chhotelal' && world.tick - (world.internal.lastConfront[debtKey] ?? -99999) > 3 * 1440) {
+  if (world.internal.debts.some((d) => d.creditorId === a.id && d.debtorId === b.id && d.amount > 0) && world.tick - (world.internal.lastConfront[debtKey] ?? -99999) > 3 * 1440) {
     options.push({ weight: 1.4, run: () => debtTalk(ctx, a, b) });
   }
 
-  if (a.placeId && SHOPS[a.placeId]?.owner === b.id) {
-    options.push({ weight: 2.6, run: () => tradeTalk(ctx, a, b) });
-  }
 
   const quarrelWeight = pa.personality.temper * (0.1 + a.anger * 2 + Math.max(0, -rel.affinity) * 1.1);
   if (quarrelWeight > 0.2) options.push({ weight: quarrelWeight * 4, run: () => argue(ctx, a, b) });

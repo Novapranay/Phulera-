@@ -1,5 +1,7 @@
 # Storylines
 
+> **Cast note:** this document was written for an earlier original cast. The villagers are now the Panchayat-named twelve in [CAST.md](CAST.md), which also maps the old names to the new ones. The systems described here still apply.
+
 Thirteen interlocking storylines, all alive on Day 1. They are **seeds with pressure**, not scripts: each has a starting state, conflicting interests, deadlines and several honest endings. The simulation decides which ending happens.
 
 People: [CHARACTERS.md](CHARACTERS.md). Rumours: [GOSSIP_AND_RUMORS.md](GOSSIP_AND_RUMORS.md). Calendar: [EVENTS_AND_CALENDAR.md](EVENTS_AND_CALENDAR.md).
